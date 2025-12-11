@@ -4,12 +4,14 @@ import { UpdateCoursesDto } from './dto/update-courses.dto';
 import { Role } from './../auth/roles.decorator';
 import { createAulasDto } from './dto/createaulas';
 import { updateAulaDto } from './dto/update-aulas.dto';
+import { CreateAtividadeDto, UpdateAtividadeDto } from './dto/create-atividade.dto';
 export declare class CoursesService {
     private readonly firebaseAdminService;
     private readonly logger;
     private readonly cursosCollection;
     private readonly matriculasCollection;
     private readonly aulasSubCollection;
+    private readonly atividadeSubCollection;
     constructor(firebaseAdminService: FirebaseAdminService);
     private get firestore();
     createCourses(ownerUid: string, data: createCoursesDto): Promise<{
@@ -20,8 +22,8 @@ export declare class CoursesService {
     }[]>;
     updateCourses(id: string, ownerUid: string, data: UpdateCoursesDto, role: Role): Promise<{
         updatedAt: Date;
-        title?: string | undefined;
-        description?: string | undefined;
+        titulo?: string | undefined;
+        descrição?: string | undefined;
         price?: number | undefined;
         published?: boolean | undefined;
         totalAulas?: number | undefined;
@@ -87,7 +89,20 @@ export declare class CoursesService {
         totalAulas: any;
         mensagem?: undefined;
     }>;
-    deleteAula(instrutorUId: string, courseId: string, aulaId: string): Promise<{
+    deleteAula(instrutorUId: string, courseId: string, aulaId: string, body: updateAulaDto): Promise<{
         sucesso: string;
+    }>;
+    createAtividade(instrutorUId: string, courseId: string, aulaId: string, data: CreateAtividadeDto): Promise<{
+        id: string;
+    }>;
+    updateAtividade(instrutorUId: string, courseId: string, aulaId: string, atividadeId: string, data: UpdateAtividadeDto): Promise<{
+        id: string;
+    }>;
+    deleteAtividade(instrutorUId: string, courseId: string, aulaId: string, atividadeId: string): Promise<{
+        sucesso: string;
+    }>;
+    getAtividadesDaAula(userUid: string, courseId: string, aulaId: string): Promise<{
+        aula: any;
+        atividades: any[];
     }>;
 }

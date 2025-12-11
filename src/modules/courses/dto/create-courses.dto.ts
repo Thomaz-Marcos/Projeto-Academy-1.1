@@ -7,11 +7,11 @@ import {
 
 export class createCoursesDto {
   @IsString()
-  title: string;
+  titulo: string;
 
   @IsString()
 
-  description: string;
+  descrição: string;
 
   @IsNumber()
   @IsOptional()

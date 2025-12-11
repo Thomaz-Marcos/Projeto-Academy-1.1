@@ -19,6 +19,7 @@ import { UpdateCoursesDto } from './dto/update-courses.dto';
 import { RolesGuard } from '../auth/roles.guard';
 import { createAulasDto } from './dto/createaulas';
 import { updateAulaDto } from './dto/update-aulas.dto';
+import { CreateAtividadeDto ,UpdateAtividadeDto } from './dto/create-atividade.dto';
 
 interface AuthRequest extends Request {
   user: { uid: string; [key: string]: any };
@@ -102,7 +103,8 @@ async matricular(@Req() req: AuthRequest, @Param('id') courseId: string) {
  // Para remover um aluno do curso(Opicinal para o instrutor)
  @Delete(':id/alunos/:userId')
  @roles('Instrutor','ADMIN')
-   async RemoveAluno(@Req() req: AuthRequest, @Param('id') couseId: string ,@Param('userId') alunoUidParam: string,@Body('uid') alunoUidBody?:string){
+   async RemoveAluno(@Req() req: AuthRequest, @Param('id') couseId: string ,
+   @Param('userId') alunoUidParam: string,@Body('uid') alunoUidBody?:string){
     const user =   req.user;
     const alunoUid= alunoUidBody || alunoUidParam
     return this.coursesService.removerAlunoDoCurso(user.uid, couseId, alunoUid)
@@ -110,7 +112,8 @@ async matricular(@Req() req: AuthRequest, @Param('id') courseId: string) {
 
 @Post(':id/aulas')
 @roles('Instrutor','ADMIN')
-async createAula(@Req() req:AuthRequest,@Param('id') courseId : string,@Body() body:createAulasDto,){
+async createAula(@Req() req:AuthRequest,
+@Param('id') courseId : string,@Body() body:createAulasDto,){
   const user = req.user;
    return this.coursesService.createAulas(user.uid,courseId,body);
 }
@@ -129,20 +132,59 @@ async createAula(@Req() req:AuthRequest,@Param('id') courseId : string,@Body() b
 
   @Patch(':courseId/aulas/:aulaId')
   @roles('Instrutor',"ADMIN")
-  async updateAula(@Req() req:AuthRequest ,@Param('courseId')courseId:string,@Param('aulaId') aulaId:string,@Body()body:updateAulaDto,){
+  async updateAula(@Req() req:AuthRequest ,@Param('courseId')courseId:string,
+  @Param('aulaId') aulaId:string,@Body()body:updateAulaDto,){
     const user = req.user;
     return this.coursesService.updateAula(user.uid,courseId,aulaId,body);
   }
 @Delete(':courseId/aulas/:aulaId')
-@roles('Instrutor', 'ADMIN')
-async deleteAula(
-  @Req() req: AuthRequest,
-  @Param('courseId') courseId: string,
-  @Param('aulaId') aulaId: string,
-) {
+ @roles('Instrutor',"ADMIN")
+  async deleteAula(@Req() req:AuthRequest ,@Param('courseId')courseId:string,
+  @Param('aulaId') aulaId:string,@Body()body:updateAulaDto,){
+    const user = req.user;
+    return this.coursesService.deleteAula(user.uid,courseId,aulaId,body);
+  }
+
+
+// criar uma atividade em uma aula 
+
+@Post(':courseId/aulas/:aulaId/atividades')
+@roles('Instrutor',"ADMIN")
+async createAtividade(@Req() req:AuthRequest,@Param('courseId') courseId:string,
+@Param('aulaId') aulaId:string,@Body() body:CreateAtividadeDto){
   const user = req.user;
-  return this.coursesService.deleteAula(user.uid, courseId, aulaId);
+  return this.coursesService.createAtividade(user.uid,courseId,aulaId,body)
+}
+//atulizar atividade
+@Patch(':courseId/aulas/:aulaId/atividades/:atividadeId')
+@roles('Instrutor','ADMIN')
+async updateAtividade(@Req() req:AuthRequest,@Param('courseId') courseId:string,@Param('aulaId') aulaId:string,
+@Param('atividadeId') atividadeId:string,@Body() body:UpdateAtividadeDto){
+  const user = req.user;
+  return this.coursesService.updateAtividade(
+    user.uid,
+    courseId,
+    aulaId,
+    atividadeId,
+    body,);
 }
 
+//deleta atividade
+
+@Delete(':courseId/aulas/:aulaId/atividades/:atividadeId')
+@roles('Instrutor','ADMIN')
+async deleleAtividade(@Req() req:AuthRequest,@Param('courseId') courseId:string,@Param('aulaId') aulaId:string,@Param('atividadeId') atividadeId:string){
+  const user = req.user;
+  return this.coursesService.deleteAtividade(user.uid,courseId,aulaId,atividadeId);
+}
+
+//lista as atividades da aula (aluno/instrutor)
+
+@Get(':course/aulas/:aulas/atividades')
+@roles('Estudante','Instrutor','ADMIN')
+async getAtividade(@Req() req:AuthRequest, @Param('courseId') courseId:string,@Param('aulaId') aulaId:string,){
+  const user = req.user;
+  return this.coursesService.getAtividadesDaAula(user.uid,courseId,aulaId);
+}
 
 }

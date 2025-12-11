@@ -1,6 +1,6 @@
 import { IsString, IsNumber, IsOptional } from 'class-validator';
 
-export type AulasType = 'PDF' | 'Video_Gravado' | 'LIVE';
+export type conteudoTipo = 'PDF' | 'Video_Gravado' | 'LIVE';
 
 export class createAulasDto {
   @IsString()
@@ -13,7 +13,7 @@ export class createAulasDto {
   ordem: number;
 
   @IsString()
-  tipo: AulasType;
+  tipo: conteudoTipo;
 
   @IsOptional()
   @IsString()

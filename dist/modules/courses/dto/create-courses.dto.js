@@ -12,8 +12,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.createCoursesDto = void 0;
 const class_validator_1 = require("class-validator");
 class createCoursesDto {
-    title;
-    description;
+    titulo;
+    descrição;
     price;
     published;
     totalAulas;
@@ -22,11 +22,11 @@ exports.createCoursesDto = createCoursesDto;
 __decorate([
     (0, class_validator_1.IsString)(),
     __metadata("design:type", String)
-], createCoursesDto.prototype, "title", void 0);
+], createCoursesDto.prototype, "titulo", void 0);
 __decorate([
     (0, class_validator_1.IsString)(),
     __metadata("design:type", String)
-], createCoursesDto.prototype, "description", void 0);
+], createCoursesDto.prototype, "descri\u00E7\u00E3o", void 0);
 __decorate([
     (0, class_validator_1.IsNumber)(),
     (0, class_validator_1.IsOptional)(),

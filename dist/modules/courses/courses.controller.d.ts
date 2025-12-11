@@ -4,6 +4,7 @@ import { createCoursesDto } from './dto/create-courses.dto';
 import { UpdateCoursesDto } from './dto/update-courses.dto';
 import { createAulasDto } from './dto/createaulas';
 import { updateAulaDto } from './dto/update-aulas.dto';
+import { CreateAtividadeDto, UpdateAtividadeDto } from './dto/create-atividade.dto';
 interface AuthRequest extends Request {
     user: {
         uid: string;
@@ -25,8 +26,8 @@ export declare class CoursesController {
     }>;
     update(req: AuthRequest, id: string, body: UpdateCoursesDto): Promise<{
         updatedAt: Date;
-        title?: string | undefined;
-        description?: string | undefined;
+        titulo?: string | undefined;
+        descrição?: string | undefined;
         price?: number | undefined;
         published?: boolean | undefined;
         totalAulas?: number | undefined;
@@ -84,8 +85,21 @@ export declare class CoursesController {
     updateAula(req: AuthRequest, courseId: string, aulaId: string, body: updateAulaDto): Promise<{
         id: string;
     }>;
-    deleteAula(req: AuthRequest, courseId: string, aulaId: string): Promise<{
+    deleteAula(req: AuthRequest, courseId: string, aulaId: string, body: updateAulaDto): Promise<{
         sucesso: string;
+    }>;
+    createAtividade(req: AuthRequest, courseId: string, aulaId: string, body: CreateAtividadeDto): Promise<{
+        id: string;
+    }>;
+    updateAtividade(req: AuthRequest, courseId: string, aulaId: string, atividadeId: string, body: UpdateAtividadeDto): Promise<{
+        id: string;
+    }>;
+    deleleAtividade(req: AuthRequest, courseId: string, aulaId: string, atividadeId: string): Promise<{
+        sucesso: string;
+    }>;
+    getAtividade(req: AuthRequest, courseId: string, aulaId: string): Promise<{
+        aula: any;
+        atividades: any[];
     }>;
 }
 export {};

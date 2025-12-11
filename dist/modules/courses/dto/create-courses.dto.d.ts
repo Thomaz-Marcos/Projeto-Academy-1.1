@@ -1,6 +1,6 @@
 export declare class createCoursesDto {
-    title: string;
-    description: string;
+    titulo: string;
+    descrição: string;
     price: number;
     published?: boolean;
     totalAulas?: number;
