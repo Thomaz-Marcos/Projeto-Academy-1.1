@@ -3,7 +3,6 @@ import {
   IsOptional,
   IsNumber,
   IsBoolean,
-  IsDateString,
 } from 'class-validator';
 
 export class createCoursesDto {
@@ -11,8 +10,8 @@ export class createCoursesDto {
   title: string;
 
   @IsString()
-  @IsDateString()
-  description?: string;
+
+  description: string;
 
   @IsNumber()
   @IsOptional()
@@ -21,4 +20,8 @@ export class createCoursesDto {
   @IsBoolean()
   @IsOptional()
   published?: boolean;
+
+  @IsNumber()
+  @IsOptional()
+  totalAulas?: number;
 }

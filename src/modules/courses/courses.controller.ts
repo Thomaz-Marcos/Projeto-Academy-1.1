@@ -7,41 +7,121 @@ import {
   Req,
   Patch,
   Param,
+  Delete,
+  Logger,
 } from '@nestjs/common';
 import { CoursesService } from './courses.service';
 import { FirebaseAuthGuard } from '../auth/firestore-auth.guard';
+import { roles } from '../auth/roles.decorator'; 
 import { Request } from 'express';
 import { createCoursesDto } from './dto/create-courses.dto';
 import { UpdateCoursesDto } from './dto/update-courses.dto';
+import { RolesGuard } from '../auth/roles.guard';
+import { createAulasDto } from './dto/createaulas';
 
 interface AuthRequest extends Request {
   user: { uid: string; [key: string]: any };
 }
 
-@Controller('courses')
-@UseGuards(FirebaseAuthGuard) // vai protege as rotas de cursos
+@UseGuards(FirebaseAuthGuard,RolesGuard) // vai protege as rotas de cursos
+@Controller('cursos')
 export class CoursesController {
+  Logger: any;
   constructor(private readonly coursesService: CoursesService) {}
 
+@Get('Disponiveis')
+@roles('Estudante', 'Instrutor' ,'ADMIN')
+ getAvailableCourses(){
+  return this.coursesService.getAllPublished();
+ }
+
+  // cursos em que o usuário está matriculado
   @Get('Meus')
+  @roles('Estudante','Instrutor','ADMIN')
   async getMyCourses(@Req() req: AuthRequest) {
     const user = req.user; // Função vem do FirabaseAuthGuard
     return this.coursesService.getCoursesByuser(user.uid);
   }
 
+   // Quem pode cria cursos: instrutor/Admin
   @Post()
+  @roles('Instrutor','ADMIN')
   async create(@Req() req: AuthRequest, @Body() body: createCoursesDto) {
     const user = req.user;
+
     return this.coursesService.createCourses(user.uid, body);
   }
 
+    // Quem pode atulizar os cursos: instrutor/Admin
   @Patch(':id')
+  @roles('Instrutor', 'ADMIN')
   async update(
     @Req() req: AuthRequest,
     @Param('id') id: string,
-    @Body() Body: UpdateCoursesDto,
+    @Body() body: UpdateCoursesDto,
   ) {
     const user = req.user;
-    return this.coursesService.updateCourses(id, user.uid, Body);
+    return this.coursesService.updateCourses(id, user.uid, body,user.role);
+  }
+
+  // So pode deleta curso: instrutor/Admin
+  @Delete(':id')
+  @roles('Instrutor','ADMIN')
+  async remove(@Req() req: AuthRequest, @Param('id') id: string){
+    const user = req.user;
+    return this.coursesService.deleteCourses(id ,user.uid,user.role)
+  }
+
+  // Para o estudante conseguir se matricular em um curso
+@Post(':id/matricular')
+@roles('Estudante','Instrutor','ADMIN')
+async matricular(@Req() req: AuthRequest, @Param('id') courseId: string) {
+  const user = req.user;
+  return this.coursesService.matriculasUserCourse(user.uid, courseId);
+}
+
+ 
+ @Get(':id/aulas')
+ @roles('Estudante','Instrutor','ADMIN')
+  async getAulas(@Req() req: AuthRequest , @Param('id') courseId: string){
+    const user = req.user;
+    return this.coursesService.getCourseAulasForUser(user.uid , courseId);
+  }
+
+
+ @Get(':id/alunos')
+ @roles('Instrutor','ADMIN')
+ async getAlunos(@Req() req:AuthRequest , @Param('id') courseId: string){
+  const user =  req.user;
+  return this.coursesService.getAlunosDoCurso(user.uid, courseId);
+
+ }
+
+
+ // Para remover um aluno do curso(Opicinal para o instrutor)
+ @Delete(':id/alunos/:userId')
+ @roles('Instrutor','ADMIN')
+   async RemoveAluno(@Req() req: AuthRequest, @Param('id') couseId: string ,@Param('userId') alunoUidParam: string,@Body('uid') alunoUidBody?:string){
+    const user =   req.user;
+    const alunoUid= alunoUidBody || alunoUidParam
+    return this.coursesService.removerAlunoDoCurso(user.uid, couseId, alunoUid)
+   }
+
+@Post(':id/aulas')
+@roles('Instrutor','ADMIN')
+async createAula(@Req() req:AuthRequest,@Param('id') courseId : string,@Body() body:createAulasDto,){
+  const user = req.user;
+   return this.coursesService.createAulas(user.uid,courseId,body);
+}
+
+  @Post(':courseId/aulas/:aulaId/concluir')
+  @roles('Estudante')
+  async concluirAula(
+    @Req() req,
+    @Param('courseId') courseId: string,
+    @Param('aulaId') aulaId: string,
+  ) {
+    const userUid = req.user.uid;
+    return this.coursesService.concluirAula(userUid, courseId, aulaId);
   }
 }

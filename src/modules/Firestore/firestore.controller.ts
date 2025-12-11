@@ -56,4 +56,18 @@ export class FirestoreController {
   ) {
     return this.firebaseService.getAllDocuments(collection, limit, startAfter);
   }
+
+@Get('ping')
+async pingFirestore() {
+  // lê no máximo 1 documento da coleção "test"
+  const snapshot = await this.firebaseService.getAllDocuments('test', 1);
+
+  return {
+    ok: true,
+    count: snapshot.length,
+  };
 }
+
+}
+
+

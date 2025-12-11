@@ -1,0 +1,63 @@
+import {
+  Controller,
+  Post,
+  Body,
+  Delete,
+  Param,
+  UseGuards,
+} from '@nestjs/common';
+import { FirebaseAuthGuard } from './firestore-auth.guard';
+import { roles } from './roles.decorator';
+import { FirebaseAdminService } from '../firebase-admin/firebase-admin.service';
+import { RolesGuard } from './roles.guard';
+import { CoursesService } from './../courses/courses.service';
+
+@UseGuards(FirebaseAuthGuard, RolesGuard)
+@Controller('admin')
+export class AdminController {
+  constructor(private readonly firebaseAdmin: FirebaseAdminService , private readonly coursesService : CoursesService) {}
+
+  // 1) BOOTSTRAP: cria o primeiro ADMIN (sem @roles) Deixa isso aqui ate terminar o desenvolmento e colocar o ADM Do academia Everst
+  @Post('bootstrap-admin')
+  async bootstrapAdmin(@Body('uid') uid: string) {
+    await this.firebaseAdmin.setUserRole(uid, 'ADMIN');
+    return { success: true, uid, role: 'ADMIN' };
+  }
+
+  @Post('set-instrutor')
+  @roles('ADMIN')
+  async setInstructor(@Body() body: { uid: string }) {
+    await this.firebaseAdmin.setUserRole(body.uid, 'Instrutor');
+    return { success: true, uid: body.uid, role: 'Instrutor' };
+  }
+
+  @Post('set-Estudante')
+  @roles('ADMIN')
+  async setUser(@Body() body: { uid: string }) {
+    await this.firebaseAdmin.setUserRole(body.uid, 'Estudante');
+    return { success: true, uid: body.uid, role: 'Estudante'};
+  }
+
+  @Delete('users/:uid')
+  @roles('ADMIN')
+  async deleteUser(@Param('uid') uid: string) {
+    await this.firebaseAdmin.deleteUser(uid);
+    return { success: true, uid };
+  }
+
+  @Post('set-admin')
+  @UseGuards(FirebaseAuthGuard, RolesGuard)
+  @roles('ADMIN')
+  async setAdmin(@Body() body: { uid: string }) {
+    await this.firebaseAdmin.setUserRole(body.uid, 'ADMIN');
+    return { success: true, uid: body.uid, role: 'ADMIN' };
+  }
+
+  @Post('cursos/:id/mudar-instrutor')
+  @roles('ADMIN')
+  async mudarInstrutor(@Param('id') courseId:string,@Body('novoInstrutorUid') novoInstrutorUid:string){
+    const curso = await this.coursesService.forceChangeOwner(courseId,novoInstrutorUid);
+    return {success: true,curso}
+  }
+
+}

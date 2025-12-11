@@ -1,0 +1,182 @@
+"use strict";
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+var __param = (this && this.__param) || function (paramIndex, decorator) {
+    return function (target, key) { decorator(target, key, paramIndex); }
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.CoursesController = void 0;
+const common_1 = require("@nestjs/common");
+const courses_service_1 = require("./courses.service");
+const firestore_auth_guard_1 = require("../auth/firestore-auth.guard");
+const roles_decorator_1 = require("../auth/roles.decorator");
+const create_courses_dto_1 = require("./dto/create-courses.dto");
+const update_courses_dto_1 = require("./dto/update-courses.dto");
+const roles_guard_1 = require("../auth/roles.guard");
+const createaulas_1 = require("./dto/createaulas");
+let CoursesController = class CoursesController {
+    coursesService;
+    Logger;
+    constructor(coursesService) {
+        this.coursesService = coursesService;
+    }
+    getAvailableCourses() {
+        return this.coursesService.getAllPublished();
+    }
+    async getMyCourses(req) {
+        const user = req.user;
+        return this.coursesService.getCoursesByuser(user.uid);
+    }
+    async create(req, body) {
+        const user = req.user;
+        return this.coursesService.createCourses(user.uid, body);
+    }
+    async update(req, id, body) {
+        const user = req.user;
+        return this.coursesService.updateCourses(id, user.uid, body, user.role);
+    }
+    async remove(req, id) {
+        const user = req.user;
+        return this.coursesService.deleteCourses(id, user.uid, user.role);
+    }
+    async matricular(req, courseId) {
+        const user = req.user;
+        return this.coursesService.matriculasUserCourse(user.uid, courseId);
+    }
+    async getAulas(req, courseId) {
+        const user = req.user;
+        return this.coursesService.getCourseAulasForUser(user.uid, courseId);
+    }
+    async getAlunos(req, courseId) {
+        const user = req.user;
+        return this.coursesService.getAlunosDoCurso(user.uid, courseId);
+    }
+    async RemoveAluno(req, couseId, alunoUidParam, alunoUidBody) {
+        const user = req.user;
+        const alunoUid = alunoUidBody || alunoUidParam;
+        return this.coursesService.removerAlunoDoCurso(user.uid, couseId, alunoUid);
+    }
+    async createAula(req, courseId, body) {
+        const user = req.user;
+        return this.coursesService.createAulas(user.uid, courseId, body);
+    }
+    async concluirAula(req, courseId, aulaId) {
+        const userUid = req.user.uid;
+        return this.coursesService.concluirAula(userUid, courseId, aulaId);
+    }
+};
+exports.CoursesController = CoursesController;
+__decorate([
+    (0, common_1.Get)('Disponiveis'),
+    (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", void 0)
+], CoursesController.prototype, "getAvailableCourses", null);
+__decorate([
+    (0, common_1.Get)('Meus'),
+    (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "getMyCourses", null);
+__decorate([
+    (0, common_1.Post)(),
+    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, create_courses_dto_1.createCoursesDto]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "create", null);
+__decorate([
+    (0, common_1.Patch)(':id'),
+    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, update_courses_dto_1.UpdateCoursesDto]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "update", null);
+__decorate([
+    (0, common_1.Delete)(':id'),
+    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "remove", null);
+__decorate([
+    (0, common_1.Post)(':id/matricular'),
+    (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "matricular", null);
+__decorate([
+    (0, common_1.Get)(':id/aulas'),
+    (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "getAulas", null);
+__decorate([
+    (0, common_1.Get)(':id/alunos'),
+    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "getAlunos", null);
+__decorate([
+    (0, common_1.Delete)(':id/alunos/:userId'),
+    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Param)('userId')),
+    __param(3, (0, common_1.Body)('uid')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, String]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "RemoveAluno", null);
+__decorate([
+    (0, common_1.Post)(':id/aulas'),
+    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, createaulas_1.createAulasDto]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "createAula", null);
+__decorate([
+    (0, common_1.Post)(':courseId/aulas/:aulaId/concluir'),
+    (0, roles_decorator_1.roles)('Estudante'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __param(2, (0, common_1.Param)('aulaId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "concluirAula", null);
+exports.CoursesController = CoursesController = __decorate([
+    (0, common_1.UseGuards)(firestore_auth_guard_1.FirebaseAuthGuard, roles_guard_1.RolesGuard),
+    (0, common_1.Controller)('cursos'),
+    __metadata("design:paramtypes", [courses_service_1.CoursesService])
+], CoursesController);
+//# sourceMappingURL=courses.controller.js.map

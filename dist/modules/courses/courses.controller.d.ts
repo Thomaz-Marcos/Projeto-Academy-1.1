@@ -1,0 +1,76 @@
+import { CoursesService } from './courses.service';
+import { Request } from 'express';
+import { createCoursesDto } from './dto/create-courses.dto';
+import { UpdateCoursesDto } from './dto/update-courses.dto';
+import { createAulasDto } from './dto/createaulas';
+interface AuthRequest extends Request {
+    user: {
+        uid: string;
+        [key: string]: any;
+    };
+}
+export declare class CoursesController {
+    private readonly coursesService;
+    Logger: any;
+    constructor(coursesService: CoursesService);
+    getAvailableCourses(): Promise<{
+        id: string;
+    }[]>;
+    getMyCourses(req: AuthRequest): Promise<{
+        id: string;
+    }[]>;
+    create(req: AuthRequest, body: createCoursesDto): Promise<{
+        id: string;
+    }>;
+    update(req: AuthRequest, id: string, body: UpdateCoursesDto): Promise<{
+        updatedAt: Date;
+        title?: string | undefined;
+        description?: string | undefined;
+        price?: number | undefined;
+        published?: boolean | undefined;
+        id: string;
+    }>;
+    remove(req: AuthRequest, id: string): Promise<{
+        success: boolean;
+    }>;
+    matricular(req: AuthRequest, courseId: string): Promise<any>;
+    getAulas(req: AuthRequest, courseId: string): Promise<{
+        curso: {
+            id: string;
+            titulo: any;
+            progresso: any;
+            totalAulas: any;
+            aulasConcluidas: any;
+            notaFinalCurso: any;
+        };
+        aulas: {
+            id: string;
+            titulo: any;
+            descricao: any;
+            ordem: any;
+            tipo: any;
+            linkConteudo: any;
+            criadaEm: any;
+        }[];
+    }>;
+    getAlunos(req: AuthRequest, courseId: string): Promise<{
+        id: string;
+        userUid: any;
+        courseId: any;
+        nome: string | undefined;
+        email: string | undefined;
+    }[]>;
+    RemoveAluno(req: AuthRequest, couseId: string, alunoUidParam: string, alunoUidBody?: string): Promise<{
+        Sucesso: boolean;
+    }>;
+    createAula(req: AuthRequest, courseId: string, body: createAulasDto): Promise<{
+        id: string;
+    }>;
+    concluirAula(req: any, courseId: string, aulaId: string): Promise<{
+        sucesso: boolean;
+        progressoCurso: number;
+        aulasConcluidas: number;
+        totalAulas: any;
+    }>;
+}
+export {};

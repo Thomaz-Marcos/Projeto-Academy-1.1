@@ -1,8 +1,13 @@
 import { Module } from '@nestjs/common';
 import { FirebaseAdminService } from '../firebase-admin/firebase-admin.service';
+import { FirebaseAdminModule } from '../firebase-admin/firebase-admin.module';
+import { FirestoreController } from './firestore.controller';
+import { FirebaseService } from './firestore.service';
 
 @Module({
-  providers: [
+  imports:[FirebaseAdminModule],
+  controllers:[FirestoreController],
+  providers: [FirebaseService,
     {
       provide: 'FIRESTORE',
       useFactory: (firebaseAdmin: FirebaseAdminService) => {
@@ -11,6 +16,6 @@ import { FirebaseAdminService } from '../firebase-admin/firebase-admin.service';
       inject: [FirebaseAdminService],
     },
   ],
-  exports: ['FIRESTORE'],
+  exports: ['FIRESTORE', FirebaseService],
 })
 export class FirestoreModule {}
