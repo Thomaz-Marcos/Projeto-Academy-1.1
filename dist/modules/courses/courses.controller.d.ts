@@ -3,6 +3,7 @@ import { Request } from 'express';
 import { createCoursesDto } from './dto/create-courses.dto';
 import { UpdateCoursesDto } from './dto/update-courses.dto';
 import { createAulasDto } from './dto/createaulas';
+import { updateAulaDto } from './dto/update-aulas.dto';
 interface AuthRequest extends Request {
     user: {
         uid: string;
@@ -28,6 +29,7 @@ export declare class CoursesController {
         description?: string | undefined;
         price?: number | undefined;
         published?: boolean | undefined;
+        totalAulas?: number | undefined;
         id: string;
     }>;
     remove(req: AuthRequest, id: string): Promise<{
@@ -68,9 +70,22 @@ export declare class CoursesController {
     }>;
     concluirAula(req: any, courseId: string, aulaId: string): Promise<{
         sucesso: boolean;
+        progressoCurso: any;
+        aulasConcluidas: number;
+        totalAulas: any;
+        mensagem: string;
+    } | {
+        sucesso: boolean;
         progressoCurso: number;
         aulasConcluidas: number;
         totalAulas: any;
+        mensagem?: undefined;
+    }>;
+    updateAula(req: AuthRequest, courseId: string, aulaId: string, body: updateAulaDto): Promise<{
+        id: string;
+    }>;
+    deleteAula(req: AuthRequest, courseId: string, aulaId: string): Promise<{
+        sucesso: string;
     }>;
 }
 export {};

@@ -16,6 +16,7 @@ class createCoursesDto {
     description;
     price;
     published;
+    totalAulas;
 }
 exports.createCoursesDto = createCoursesDto;
 __decorate([
@@ -36,4 +37,9 @@ __decorate([
     (0, class_validator_1.IsOptional)(),
     __metadata("design:type", Boolean)
 ], createCoursesDto.prototype, "published", void 0);
+__decorate([
+    (0, class_validator_1.IsNumber)(),
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", Number)
+], createCoursesDto.prototype, "totalAulas", void 0);
 //# sourceMappingURL=create-courses.dto.js.map

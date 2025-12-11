@@ -427,5 +427,25 @@ async concluirAula(userUid: string, courseId: string, aulaId: string) {
   });
 }
 
+async deleteAula(instrutorUId:string,courseId:string,aulaId:string){
+  if(!aulaId || typeof aulaId !=="string"){
+    throw new NotAcceptableException('Aula inválida');
+  }
+  //garante que o curso existe e pertence ao instrutor
+  const courseDoc = await this.firestore.collection(this.cursosCollection).doc(courseId).get();
+  
+    if(!courseDoc.exists || courseDoc.data()?.ownerUid !== instrutorUId){
+        throw new NotAcceptableException('Curso não encontrado para este instrutor');
+    }
+    const docRef = this.firestore.collection(this.cursosCollection).doc(courseId).collection(this.aulasSubCollection).doc(aulaId);
+
+    const snap = await docRef.get();
+    if ( !snap.exists){
+      throw new NotAcceptableException('Aula não encontrada');
+    }
+    await docRef.delete(); // apagar a aula dentro do curso
+
+    return {sucesso: 'Aula deletada' }
+}
 
 }

@@ -38,7 +38,7 @@ export declare class AdminController {
         success: boolean;
         curso: {
             ownerUid: string;
-            updateAt: Date;
+            updatedAt: Date;
             id: string;
         };
     }>;

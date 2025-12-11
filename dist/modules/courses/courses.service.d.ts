@@ -24,6 +24,7 @@ export declare class CoursesService {
         description?: string | undefined;
         price?: number | undefined;
         published?: boolean | undefined;
+        totalAulas?: number | undefined;
         id: string;
     }>;
     deleteCourses(id: string, ownerUid: string, role: Role): Promise<{
@@ -44,7 +45,7 @@ export declare class CoursesService {
     }>;
     forceChangeOwner(courseId: string, novoInstrutorUid: string): Promise<{
         ownerUid: string;
-        updateAt: Date;
+        updatedAt: Date;
         id: string;
     }>;
     matriculasUserCourse(userUid: string, courseId: string): Promise<any>;
@@ -67,7 +68,7 @@ export declare class CoursesService {
             criadaEm: any;
         }[];
     }>;
-    createAulas(instrutorUId: string, courseId: string, data: createAulasDto): Promise<{
+    createAulas(instrutorUid: string, courseId: string, data: createAulasDto): Promise<{
         id: string;
     }>;
     updateAula(instrutorUId: string, courseId: string, aulaId: string, data: updateAulaDto): Promise<{
@@ -75,8 +76,18 @@ export declare class CoursesService {
     }>;
     concluirAula(userUid: string, courseId: string, aulaId: string): Promise<{
         sucesso: boolean;
+        progressoCurso: any;
+        aulasConcluidas: number;
+        totalAulas: any;
+        mensagem: string;
+    } | {
+        sucesso: boolean;
         progressoCurso: number;
         aulasConcluidas: number;
         totalAulas: any;
+        mensagem?: undefined;
+    }>;
+    deleteAula(instrutorUId: string, courseId: string, aulaId: string): Promise<{
+        sucesso: string;
     }>;
 }

@@ -21,6 +21,7 @@ const create_courses_dto_1 = require("./dto/create-courses.dto");
 const update_courses_dto_1 = require("./dto/update-courses.dto");
 const roles_guard_1 = require("../auth/roles.guard");
 const createaulas_1 = require("./dto/createaulas");
+const update_aulas_dto_1 = require("./dto/update-aulas.dto");
 let CoursesController = class CoursesController {
     coursesService;
     Logger;
@@ -70,6 +71,14 @@ let CoursesController = class CoursesController {
     async concluirAula(req, courseId, aulaId) {
         const userUid = req.user.uid;
         return this.coursesService.concluirAula(userUid, courseId, aulaId);
+    }
+    async updateAula(req, courseId, aulaId, body) {
+        const user = req.user;
+        return this.coursesService.updateAula(user.uid, courseId, aulaId, body);
+    }
+    async deleteAula(req, courseId, aulaId) {
+        const user = req.user;
+        return this.coursesService.deleteAula(user.uid, courseId, aulaId);
     }
 };
 exports.CoursesController = CoursesController;
@@ -174,6 +183,27 @@ __decorate([
     __metadata("design:paramtypes", [Object, String, String]),
     __metadata("design:returntype", Promise)
 ], CoursesController.prototype, "concluirAula", null);
+__decorate([
+    (0, common_1.Patch)(':courseId/aulas/:aulaId'),
+    (0, roles_decorator_1.roles)('Instrutor', "ADMIN"),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __param(2, (0, common_1.Param)('aulaId')),
+    __param(3, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, update_aulas_dto_1.updateAulaDto]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "updateAula", null);
+__decorate([
+    (0, common_1.Delete)(':courseId/aulas/:aulaId'),
+    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __param(2, (0, common_1.Param)('aulaId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "deleteAula", null);
 exports.CoursesController = CoursesController = __decorate([
     (0, common_1.UseGuards)(firestore_auth_guard_1.FirebaseAuthGuard, roles_guard_1.RolesGuard),
     (0, common_1.Controller)('cursos'),

@@ -18,6 +18,7 @@ import { createCoursesDto } from './dto/create-courses.dto';
 import { UpdateCoursesDto } from './dto/update-courses.dto';
 import { RolesGuard } from '../auth/roles.guard';
 import { createAulasDto } from './dto/createaulas';
+import { updateAulaDto } from './dto/update-aulas.dto';
 
 interface AuthRequest extends Request {
   user: { uid: string; [key: string]: any };
@@ -124,4 +125,24 @@ async createAula(@Req() req:AuthRequest,@Param('id') courseId : string,@Body() b
     const userUid = req.user.uid;
     return this.coursesService.concluirAula(userUid, courseId, aulaId);
   }
+
+
+  @Patch(':courseId/aulas/:aulaId')
+  @roles('Instrutor',"ADMIN")
+  async updateAula(@Req() req:AuthRequest ,@Param('courseId')courseId:string,@Param('aulaId') aulaId:string,@Body()body:updateAulaDto,){
+    const user = req.user;
+    return this.coursesService.updateAula(user.uid,courseId,aulaId,body);
+  }
+@Delete(':courseId/aulas/:aulaId')
+@roles('Instrutor', 'ADMIN')
+async deleteAula(
+  @Req() req: AuthRequest,
+  @Param('courseId') courseId: string,
+  @Param('aulaId') aulaId: string,
+) {
+  const user = req.user;
+  return this.coursesService.deleteAula(user.uid, courseId, aulaId);
+}
+
+
 }
