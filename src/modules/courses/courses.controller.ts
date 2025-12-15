@@ -21,6 +21,8 @@ import { createAulasDto } from './dto/createaulas';
 import { updateAulaDto } from './dto/update-aulas.dto';
 import { CreateAtividadeDto ,UpdateAtividadeDto } from './dto/create-atividade.dto';
 import { ResponderAtividadeDto } from './dto/responde-atvidade.dto';
+import { CreateProvaDto,CreateQuestaoProvaDto, UpdateProvaDto } from './dto/prova.dto';
+import { ResponderProvaDto } from './dto/responder-prova.dto';
 
 interface AuthRequest extends Request {
   user: { uid: string; [key: string]: any };
@@ -205,6 +207,103 @@ async responderAtividade(@Req() req:AuthRequest,@Param('courseId') courseId:stri
     atividadeId,
     body
   );
+}
+
+// cria uma prova 
+@Post(':courseId/provas')
+@roles('Instrutor','ADMIN')
+async createProva(
+  @Req() req: AuthRequest,
+  @Param('courseId') courseId: string,
+  @Body() body: CreateProvaDto,
+) {
+  const user = req.user;
+  return this.coursesService.createProva(user.uid, courseId, body);
+}
+
+// cria questão da prova
+@Post(':courseId/provas/:provaId/questoes')
+@roles('Instrutor','ADMIN')
+async createQuestaoProva(
+  @Req() req: AuthRequest,
+  @Param('courseId') courseId: string,
+  @Param('provaId') provaId: string,
+  @Body() body: CreateQuestaoProvaDto,
+) {
+  const user = req.user;
+  return this.coursesService.CreateQuestaoProva(
+    user.uid,
+    courseId,
+    provaId,
+    body,
+  );
+}
+
+// Aluno busca a prova para responder
+@Get(':courseId/provas/:provaId')
+@roles('Estudante', 'Instrutor','ADMIN')
+async getProvaParaAluno(
+  @Req() req: AuthRequest,
+  @Param('courseId') courseId: string,
+  @Param('provaId') provaId: string,
+) {
+  const user = req.user;
+  return this.coursesService.getProvaParaAluno(user.uid, courseId, provaId);
+}
+
+// Aluno responde prova
+@Post(':courseId/provas/:provaId/responder')
+@roles('Estudante')
+async responderProva(
+  @Req() req: AuthRequest,
+  @Param('courseId') courseId: string,
+  @Param('provaId') provaId: string,
+  @Body() body: ResponderProvaDto,
+) {
+  const user = req.user;
+  return this.coursesService.responderProva(
+    user.uid,
+    courseId,
+    provaId,
+    body,
+  );
+}
+
+// Instrutor vê prova com gabarito
+@Get(':courseId/provas/:provaId/gabarito')
+@roles('Instrutor','ADMIN')
+async getProvaComGabarito(
+  @Req() req: AuthRequest,
+  @Param('courseId') courseId: string,
+  @Param('provaId') provaId: string,
+) {
+  const user = req.user;
+  return this.coursesService.getProvaComGabarito(user.uid, courseId, provaId);
+}
+
+// Atualizar prova
+@Patch(':courseId/provas/:provaId')
+@roles('Instrutor','ADMIN')
+async updateProva(
+  @Req() req: AuthRequest,
+  @Param('courseId') courseId: string,
+  @Param('provaId') provaId: string,
+  @Body() body: UpdateProvaDto,
+) {
+  const user = req.user;
+  return this.coursesService.updateProva(user.uid, courseId, provaId, body);
+}
+
+// Deletar prova
+@Delete(':courseId/provas/:provaId')
+@roles('Instrutor','ADMIN')
+async deletaProva(
+  @Req() req: AuthRequest,
+  @Param('courseId') courseId: string,
+  @Param('provaId') provaId: string,
+) {
+  const user = req.user;
+  return this.coursesService.deleteProva(user.uid, courseId, provaId);
 }
 
 }

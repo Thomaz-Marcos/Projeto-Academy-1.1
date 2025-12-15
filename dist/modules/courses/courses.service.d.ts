@@ -6,6 +6,8 @@ import { createAulasDto } from './dto/createaulas';
 import { updateAulaDto } from './dto/update-aulas.dto';
 import { CreateAtividadeDto, UpdateAtividadeDto } from './dto/create-atividade.dto';
 import { ResponderAtividadeDto } from './dto/responde-atvidade.dto';
+import { CreateProvaDto, CreateQuestaoProvaDto, UpdateProvaDto } from './dto/prova.dto';
+import { ResponderProvaDto } from './dto/responder-prova.dto';
 export declare class CoursesService {
     private readonly firebaseAdminService;
     private readonly logger;
@@ -14,6 +16,9 @@ export declare class CoursesService {
     private readonly aulasSubCollection;
     private readonly atividadeSubCollection;
     private readonly respostasAtividadesCollection;
+    private readonly provasSubCollection;
+    private readonly questaoProvasSubCollection;
+    private readonly respostasProvasCollection;
     constructor(firebaseAdminService: FirebaseAdminService);
     private get firestore();
     createCourses(ownerUid: string, data: createCoursesDto): Promise<{
@@ -108,4 +113,32 @@ export declare class CoursesService {
         atividades: any[];
     }>;
     responderAtividade(userUid: string, courseId: string, aulaId: string, atividadeId: string, data: ResponderAtividadeDto): Promise<any>;
+    createProva(instrutorUid: string, courseId: string, data: CreateProvaDto): Promise<{
+        id: string;
+    }>;
+    CreateQuestaoProva(instrutorUid: string, courseId: string, provaId: string, data: CreateQuestaoProvaDto): Promise<{
+        id: string;
+    }>;
+    getProvaParaAluno(userUid: string, courseId: string, provaId: string): Promise<{
+        prova: any;
+        questoes: any[];
+    }>;
+    responderProva(userUid: string, courseId: string, provaId: string, data: ResponderProvaDto): Promise<any>;
+    getProvaComGabarito(instrutorUid: string, courseId: string, provaId: string): Promise<{
+        prova: any;
+        questoes: {
+            id: string;
+            enunciado: any;
+            tipo: any;
+            opcoes: any;
+            respostaCorreta: any;
+            pontuação: any;
+        }[];
+    }>;
+    updateProva(instrutorUid: string, courseId: string, provaId: string, data: UpdateProvaDto): Promise<{
+        id: string;
+    }>;
+    deleteProva(instrutorUid: string, courseId: string, provaId: string): Promise<{
+        sucesso: string;
+    }>;
 }

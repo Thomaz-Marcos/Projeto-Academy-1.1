@@ -6,6 +6,8 @@ import { createAulasDto } from './dto/createaulas';
 import { updateAulaDto } from './dto/update-aulas.dto';
 import { CreateAtividadeDto, UpdateAtividadeDto } from './dto/create-atividade.dto';
 import { ResponderAtividadeDto } from './dto/responde-atvidade.dto';
+import { CreateProvaDto, CreateQuestaoProvaDto, UpdateProvaDto } from './dto/prova.dto';
+import { ResponderProvaDto } from './dto/responder-prova.dto';
 interface AuthRequest extends Request {
     user: {
         uid: string;
@@ -103,5 +105,33 @@ export declare class CoursesController {
         atividades: any[];
     }>;
     responderAtividade(req: AuthRequest, courseId: string, aulaId: string, atividadeId: string, body: ResponderAtividadeDto): Promise<any>;
+    createProva(req: AuthRequest, courseId: string, body: CreateProvaDto): Promise<{
+        id: string;
+    }>;
+    createQuestaoProva(req: AuthRequest, courseId: string, provaId: string, body: CreateQuestaoProvaDto): Promise<{
+        id: string;
+    }>;
+    getProvaParaAluno(req: AuthRequest, courseId: string, provaId: string): Promise<{
+        prova: any;
+        questoes: any[];
+    }>;
+    responderProva(req: AuthRequest, courseId: string, provaId: string, body: ResponderProvaDto): Promise<any>;
+    getProvaComGabarito(req: AuthRequest, courseId: string, provaId: string): Promise<{
+        prova: any;
+        questoes: {
+            id: string;
+            enunciado: any;
+            tipo: any;
+            opcoes: any;
+            respostaCorreta: any;
+            pontuação: any;
+        }[];
+    }>;
+    updateProva(req: AuthRequest, courseId: string, provaId: string, body: UpdateProvaDto): Promise<{
+        id: string;
+    }>;
+    deletaProva(req: AuthRequest, courseId: string, provaId: string): Promise<{
+        sucesso: string;
+    }>;
 }
 export {};

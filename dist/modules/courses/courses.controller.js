@@ -24,6 +24,8 @@ const createaulas_1 = require("./dto/createaulas");
 const update_aulas_dto_1 = require("./dto/update-aulas.dto");
 const create_atividade_dto_1 = require("./dto/create-atividade.dto");
 const responde_atvidade_dto_1 = require("./dto/responde-atvidade.dto");
+const prova_dto_1 = require("./dto/prova.dto");
+const responder_prova_dto_1 = require("./dto/responder-prova.dto");
 let CoursesController = class CoursesController {
     coursesService;
     Logger;
@@ -101,6 +103,34 @@ let CoursesController = class CoursesController {
     async responderAtividade(req, courseId, aulaId, atividadeId, body) {
         const user = req.user;
         return this.coursesService.responderAtividade(user.uid, courseId, aulaId, atividadeId, body);
+    }
+    async createProva(req, courseId, body) {
+        const user = req.user;
+        return this.coursesService.createProva(user.uid, courseId, body);
+    }
+    async createQuestaoProva(req, courseId, provaId, body) {
+        const user = req.user;
+        return this.coursesService.CreateQuestaoProva(user.uid, courseId, provaId, body);
+    }
+    async getProvaParaAluno(req, courseId, provaId) {
+        const user = req.user;
+        return this.coursesService.getProvaParaAluno(user.uid, courseId, provaId);
+    }
+    async responderProva(req, courseId, provaId, body) {
+        const user = req.user;
+        return this.coursesService.responderProva(user.uid, courseId, provaId, body);
+    }
+    async getProvaComGabarito(req, courseId, provaId) {
+        const user = req.user;
+        return this.coursesService.getProvaComGabarito(user.uid, courseId, provaId);
+    }
+    async updateProva(req, courseId, provaId, body) {
+        const user = req.user;
+        return this.coursesService.updateProva(user.uid, courseId, provaId, body);
+    }
+    async deletaProva(req, courseId, provaId) {
+        const user = req.user;
+        return this.coursesService.deleteProva(user.uid, courseId, provaId);
     }
 };
 exports.CoursesController = CoursesController;
@@ -283,6 +313,79 @@ __decorate([
     __metadata("design:paramtypes", [Object, String, String, String, responde_atvidade_dto_1.ResponderAtividadeDto]),
     __metadata("design:returntype", Promise)
 ], CoursesController.prototype, "responderAtividade", null);
+__decorate([
+    (0, common_1.Post)(':courseId/provas'),
+    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __param(2, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, prova_dto_1.CreateProvaDto]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "createProva", null);
+__decorate([
+    (0, common_1.Post)(':courseId/provas/:provaId/questoes'),
+    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __param(2, (0, common_1.Param)('provaId')),
+    __param(3, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, prova_dto_1.CreateQuestaoProvaDto]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "createQuestaoProva", null);
+__decorate([
+    (0, common_1.Get)(':courseId/provas/:provaId'),
+    (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __param(2, (0, common_1.Param)('provaId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "getProvaParaAluno", null);
+__decorate([
+    (0, common_1.Post)(':courseId/provas/:provaId/responder'),
+    (0, roles_decorator_1.roles)('Estudante'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __param(2, (0, common_1.Param)('provaId')),
+    __param(3, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, responder_prova_dto_1.ResponderProvaDto]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "responderProva", null);
+__decorate([
+    (0, common_1.Get)(':courseId/provas/:provaId/gabarito'),
+    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __param(2, (0, common_1.Param)('provaId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "getProvaComGabarito", null);
+__decorate([
+    (0, common_1.Patch)(':courseId/provas/:provaId'),
+    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __param(2, (0, common_1.Param)('provaId')),
+    __param(3, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, prova_dto_1.UpdateProvaDto]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "updateProva", null);
+__decorate([
+    (0, common_1.Delete)(':courseId/provas/:provaId'),
+    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __param(2, (0, common_1.Param)('provaId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "deletaProva", null);
 exports.CoursesController = CoursesController = __decorate([
     (0, common_1.UseGuards)(firestore_auth_guard_1.FirebaseAuthGuard, roles_guard_1.RolesGuard),
     (0, common_1.Controller)('cursos'),
