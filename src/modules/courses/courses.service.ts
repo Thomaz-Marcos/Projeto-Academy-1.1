@@ -6,6 +6,7 @@ import { Role } from './../auth/roles.decorator';
 import { createAulasDto } from './dto/createaulas';
 import { updateAulaDto } from './dto/update-aulas.dto';
 import { CreateAtividadeDto, UpdateAtividadeDto,} from './dto/create-atividade.dto';
+import { ResponderAtividadeDto } from './dto/responde-atvidade.dto';
 
 @Injectable()
 export class CoursesService {
@@ -14,6 +15,7 @@ export class CoursesService {
   private readonly matriculasCollection = 'Matriculas';
   private readonly aulasSubCollection = 'Aulas'
   private readonly atividadeSubCollection = 'Atividade'
+  private readonly respostasAtividadesCollection = "respontasAtividade";
 
   constructor(private readonly firebaseAdminService: FirebaseAdminService) {}
 
@@ -218,7 +220,7 @@ async matriculasUserCourse(userUid: string, courseId: string) {
   }
 
   const courseData = courseDoc.data() as any;
-  const courseTitle = courseData.title;
+  const courseTitle = courseData.titulo ?? courseData.nome ?? courseData.titulo;
   const instrutorUid = courseData.ownerUid;
 
   // 3) carrega dados do aluno e do instrutor via Admin SDK
@@ -235,20 +237,22 @@ async matriculasUserCourse(userUid: string, courseId: string) {
   const totalAulas = aulasSnap.size;
 
   // 5) monta matrícula já com progresso zerado
-  const payload: any = {
-    userUid,
-    userName: aluno.displayName ?? aluno.email,
-    instrutorUid,
-    instrutorName: instrutor.displayName ?? instrutor.email,
-    courseId,
-    courseTitle,
-    totalAulas,              // total de aulas do curso agora
-    aulasConcluidas: 0,      // começa 0
-    aulasConcluidasIds: [],  // nenhuma aula concluída ainda
-    progressoCurso: 0,       // 0%
-    notaFinalCurso: null,    // será calculada depois
-    createdAt: new Date(),
-  };
+ const payload: any = {
+  userUid,
+  userName: aluno.displayName ?? aluno.email,
+  instrutorUid,
+  instrutorName: instrutor.displayName ?? instrutor.email,
+  courseId,
+  courseTitle,
+  totalAulas,
+  aulasConcluidas: 0,
+  aulasConcluidasIds: [],
+  progressoCurso: 0,
+  notaFinalCurso: null,
+  createdAt: new Date(),
+};
+
+Object.keys(payload).forEach((k) => payload[k] === undefined && delete payload[k]);
 
   const docRef = await this.firestore
     .collection(this.matriculasCollection)
@@ -524,8 +528,15 @@ await docRef.delete() // deleta a atividade dentro da aula
 }
   // lista as atividade de uma aula 
 
-  async getAtividadesDaAula(userUid: string, courseId: string, aulaId: string) {
-  // Reutiliza regra de matrícula
+ async getAtividadesDaAula(userUid: string, courseId: string, aulaId: string) {
+  this.logger.debug(
+    `getAtividadesDaAula userUid=${userUid} courseId=${courseId} aulaId=${aulaId}`,
+  );
+
+  if (!userUid || !courseId) {
+    throw new NotAcceptableException('Parâmetros inválidos para listar atividades');
+  }
+
   const matriculaSnap = await this.firestore
     .collection(this.matriculasCollection)
     .where('userUid', '==', userUid)
@@ -567,5 +578,51 @@ await docRef.delete() // deleta a atividade dentro da aula
   };
 }
 
+async responderAtividade(userUid:string,courseId:string,aulaId:string,atividadeId:string,data:ResponderAtividadeDto){
+// Vai garante que o estudante vai ta matriculado no curso
+ const matriculaSnap = await this.firestore.collection(this.matriculasCollection)
+ .where('userUid','==',userUid).where('courseId','==',courseId).limit(1).get();
+
+ if(matriculaSnap.empty){
+  throw new NotAcceptableException('Você não está matriculado neste curso');
+ }
+
+ const matriculaId = matriculaSnap.docs[0].id;
+
+
+ // Vai carregar a atividade para saber  tipo e responda correta
+
+ const atividadeRef = this.firestore.collection(this.cursosCollection)
+ .doc(courseId).collection(this.aulasSubCollection).doc(aulaId).collection(this.atividadeSubCollection).doc(atividadeId);
+
+ const atividadeDoc = await atividadeRef.get();
+  if(!atividadeDoc.exists){
+    throw new NotAcceptableException('Atividade não encontrado');
+  }
+
+  const atvidade = atividadeDoc.data() as any;
+
+  let correta = null;
+  let notaObtida = 0;
+
+
+  const payload : any = {
+    userUid,
+    matriculaId,
+    courseId,
+    aulaId,
+    atividadeId,
+    respondaAluno: data.respostaAluno,
+    correta,
+    notaObtida,
+    tempoGastoSegundos:data.tempoGastoSegundos ?? null,
+    respondidaEm : new Date(),
+
+  };
+  Object.keys(payload).forEach((k) => payload[k] === undefined && delete payload[k]);
+
+   const docRef = await this.firestore.collection(this.respostasAtividadesCollection).add(payload);
+   return { id: docRef.id,...payload};
+   }
 
 }

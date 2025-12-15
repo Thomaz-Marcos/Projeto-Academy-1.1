@@ -20,6 +20,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { createAulasDto } from './dto/createaulas';
 import { updateAulaDto } from './dto/update-aulas.dto';
 import { CreateAtividadeDto ,UpdateAtividadeDto } from './dto/create-atividade.dto';
+import { ResponderAtividadeDto } from './dto/responde-atvidade.dto';
 
 interface AuthRequest extends Request {
   user: { uid: string; [key: string]: any };
@@ -180,11 +181,30 @@ async deleleAtividade(@Req() req:AuthRequest,@Param('courseId') courseId:string,
 
 //lista as atividades da aula (aluno/instrutor)
 
-@Get(':course/aulas/:aulas/atividades')
+@Get(':courseId/aulas/:aulaId/atividades')
 @roles('Estudante','Instrutor','ADMIN')
-async getAtividade(@Req() req:AuthRequest, @Param('courseId') courseId:string,@Param('aulaId') aulaId:string,){
+async getAtividade(
+  @Req() req: AuthRequest,
+  @Param('courseId') courseId: string,
+  @Param('aulaId') aulaId: string,
+) {
   const user = req.user;
-  return this.coursesService.getAtividadesDaAula(user.uid,courseId,aulaId);
+  return this.coursesService.getAtividadesDaAula(user.uid, courseId, aulaId);
+}
+
+
+@Post(':courseId/aulas/:aulaId/atividades/:atividadeId/responder')
+@roles('Estudante')
+async responderAtividade(@Req() req:AuthRequest,@Param('courseId') courseId:string, 
+@Param('aulaId') aulaId:string,@Param('atividadeId') atividadeId:string,@Body() body: ResponderAtividadeDto){
+  const user = req.user;
+  return this.coursesService.responderAtividade(
+    user.uid,
+    courseId,
+    aulaId,
+    atividadeId,
+    body
+  );
 }
 
 }

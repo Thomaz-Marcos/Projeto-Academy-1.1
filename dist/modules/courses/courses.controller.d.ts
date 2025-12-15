@@ -5,6 +5,7 @@ import { UpdateCoursesDto } from './dto/update-courses.dto';
 import { createAulasDto } from './dto/createaulas';
 import { updateAulaDto } from './dto/update-aulas.dto';
 import { CreateAtividadeDto, UpdateAtividadeDto } from './dto/create-atividade.dto';
+import { ResponderAtividadeDto } from './dto/responde-atvidade.dto';
 interface AuthRequest extends Request {
     user: {
         uid: string;
@@ -101,5 +102,6 @@ export declare class CoursesController {
         aula: any;
         atividades: any[];
     }>;
+    responderAtividade(req: AuthRequest, courseId: string, aulaId: string, atividadeId: string, body: ResponderAtividadeDto): Promise<any>;
 }
 export {};

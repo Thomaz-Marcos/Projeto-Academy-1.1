@@ -23,6 +23,7 @@ const roles_guard_1 = require("../auth/roles.guard");
 const createaulas_1 = require("./dto/createaulas");
 const update_aulas_dto_1 = require("./dto/update-aulas.dto");
 const create_atividade_dto_1 = require("./dto/create-atividade.dto");
+const responde_atvidade_dto_1 = require("./dto/responde-atvidade.dto");
 let CoursesController = class CoursesController {
     coursesService;
     Logger;
@@ -96,6 +97,10 @@ let CoursesController = class CoursesController {
     async getAtividade(req, courseId, aulaId) {
         const user = req.user;
         return this.coursesService.getAtividadesDaAula(user.uid, courseId, aulaId);
+    }
+    async responderAtividade(req, courseId, aulaId, atividadeId, body) {
+        const user = req.user;
+        return this.coursesService.responderAtividade(user.uid, courseId, aulaId, atividadeId, body);
     }
 };
 exports.CoursesController = CoursesController;
@@ -257,7 +262,7 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], CoursesController.prototype, "deleleAtividade", null);
 __decorate([
-    (0, common_1.Get)(':course/aulas/:aulas/atividades'),
+    (0, common_1.Get)(':courseId/aulas/:aulaId/atividades'),
     (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
     __param(0, (0, common_1.Req)()),
     __param(1, (0, common_1.Param)('courseId')),
@@ -266,6 +271,18 @@ __decorate([
     __metadata("design:paramtypes", [Object, String, String]),
     __metadata("design:returntype", Promise)
 ], CoursesController.prototype, "getAtividade", null);
+__decorate([
+    (0, common_1.Post)(':courseId/aulas/:aulaId/atividades/:atividadeId/responder'),
+    (0, roles_decorator_1.roles)('Estudante'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __param(2, (0, common_1.Param)('aulaId')),
+    __param(3, (0, common_1.Param)('atividadeId')),
+    __param(4, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, String, responde_atvidade_dto_1.ResponderAtividadeDto]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "responderAtividade", null);
 exports.CoursesController = CoursesController = __decorate([
     (0, common_1.UseGuards)(firestore_auth_guard_1.FirebaseAuthGuard, roles_guard_1.RolesGuard),
     (0, common_1.Controller)('cursos'),

@@ -20,6 +20,7 @@ let CoursesService = CoursesService_1 = class CoursesService {
     matriculasCollection = 'Matriculas';
     aulasSubCollection = 'Aulas';
     atividadeSubCollection = 'Atividade';
+    respostasAtividadesCollection = "respontasAtividade";
     constructor(firebaseAdminService) {
         this.firebaseAdminService = firebaseAdminService;
     }
@@ -167,7 +168,7 @@ let CoursesService = CoursesService_1 = class CoursesService {
             throw new common_1.NotAcceptableException('Curso não encontrado');
         }
         const courseData = courseDoc.data();
-        const courseTitle = courseData.title;
+        const courseTitle = courseData.titulo ?? courseData.nome ?? courseData.titulo;
         const instrutorUid = courseData.ownerUid;
         const aluno = await this.firebaseAdminService.getUserByUid(userUid);
         const instrutor = await this.firebaseAdminService.getUserByUid(instrutorUid);
@@ -191,6 +192,7 @@ let CoursesService = CoursesService_1 = class CoursesService {
             notaFinalCurso: null,
             createdAt: new Date(),
         };
+        Object.keys(payload).forEach((k) => payload[k] === undefined && delete payload[k]);
         const docRef = await this.firestore
             .collection(this.matriculasCollection)
             .add(payload);
@@ -404,6 +406,10 @@ let CoursesService = CoursesService_1 = class CoursesService {
         return { sucesso: 'Atividade deletada' };
     }
     async getAtividadesDaAula(userUid, courseId, aulaId) {
+        this.logger.debug(`getAtividadesDaAula userUid=${userUid} courseId=${courseId} aulaId=${aulaId}`);
+        if (!userUid || !courseId) {
+            throw new common_1.NotAcceptableException('Parâmetros inválidos para listar atividades');
+        }
         const matriculaSnap = await this.firestore
             .collection(this.matriculasCollection)
             .where('userUid', '==', userUid)
@@ -437,6 +443,38 @@ let CoursesService = CoursesService_1 = class CoursesService {
             },
             atividades,
         };
+    }
+    async responderAtividade(userUid, courseId, aulaId, atividadeId, data) {
+        const matriculaSnap = await this.firestore.collection(this.matriculasCollection)
+            .where('userUid', '==', userUid).where('courseId', '==', courseId).limit(1).get();
+        if (matriculaSnap.empty) {
+            throw new common_1.NotAcceptableException('Você não está matriculado neste curso');
+        }
+        const matriculaId = matriculaSnap.docs[0].id;
+        const atividadeRef = this.firestore.collection(this.cursosCollection)
+            .doc(courseId).collection(this.aulasSubCollection).doc(aulaId).collection(this.atividadeSubCollection).doc(atividadeId);
+        const atividadeDoc = await atividadeRef.get();
+        if (!atividadeDoc.exists) {
+            throw new common_1.NotAcceptableException('Atividade não encontrado');
+        }
+        const atvidade = atividadeDoc.data();
+        let correta = null;
+        let notaObtida = 0;
+        const payload = {
+            userUid,
+            matriculaId,
+            courseId,
+            aulaId,
+            atividadeId,
+            respondaAluno: data.respostaAluno,
+            correta,
+            notaObtida,
+            tempoGastoSegundos: data.tempoGastoSegundos ?? null,
+            respondidaEm: new Date(),
+        };
+        Object.keys(payload).forEach((k) => payload[k] === undefined && delete payload[k]);
+        const docRef = await this.firestore.collection(this.respostasAtividadesCollection).add(payload);
+        return { id: docRef.id, ...payload };
     }
 };
 exports.CoursesService = CoursesService;

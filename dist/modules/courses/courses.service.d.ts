@@ -5,6 +5,7 @@ import { Role } from './../auth/roles.decorator';
 import { createAulasDto } from './dto/createaulas';
 import { updateAulaDto } from './dto/update-aulas.dto';
 import { CreateAtividadeDto, UpdateAtividadeDto } from './dto/create-atividade.dto';
+import { ResponderAtividadeDto } from './dto/responde-atvidade.dto';
 export declare class CoursesService {
     private readonly firebaseAdminService;
     private readonly logger;
@@ -12,6 +13,7 @@ export declare class CoursesService {
     private readonly matriculasCollection;
     private readonly aulasSubCollection;
     private readonly atividadeSubCollection;
+    private readonly respostasAtividadesCollection;
     constructor(firebaseAdminService: FirebaseAdminService);
     private get firestore();
     createCourses(ownerUid: string, data: createCoursesDto): Promise<{
@@ -105,4 +107,5 @@ export declare class CoursesService {
         aula: any;
         atividades: any[];
     }>;
+    responderAtividade(userUid: string, courseId: string, aulaId: string, atividadeId: string, data: ResponderAtividadeDto): Promise<any>;
 }
