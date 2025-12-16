@@ -48,7 +48,7 @@ export class ProvaLiberadaGuard implements CanActivate{
        if (inicio && agora < inicio){
         throw new ForbiddenException('Prova ainda não está disponível');
        }
-       if(fim && agora < fim){
+       if(fim && agora > fim){
         throw new ForbiddenException('O periodo desta prova já terminou');
        }
 

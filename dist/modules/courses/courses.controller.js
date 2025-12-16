@@ -26,6 +26,8 @@ const create_atividade_dto_1 = require("./dto/create-atividade.dto");
 const responde_atvidade_dto_1 = require("./dto/responde-atvidade.dto");
 const prova_dto_1 = require("./dto/prova.dto");
 const responder_prova_dto_1 = require("./dto/responder-prova.dto");
+const Aulas_completas_guard_1 = require("./gurards/Aulas-completas.guard");
+const prova_liberada_guard_1 = require("./gurards/prova-liberada.guard");
 let CoursesController = class CoursesController {
     coursesService;
     Logger;
@@ -117,6 +119,7 @@ let CoursesController = class CoursesController {
         return this.coursesService.getProvaParaAluno(user.uid, courseId, provaId);
     }
     async responderProva(req, courseId, provaId, body) {
+        console.log('Controller responderProva =>', { courseId, provaId, body });
         const user = req.user;
         return this.coursesService.responderProva(user.uid, courseId, provaId, body);
     }
@@ -349,6 +352,7 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], CoursesController.prototype, "getProvaParaAluno", null);
 __decorate([
+    (0, common_1.UseGuards)(Aulas_completas_guard_1.AulasCompletasGuard, prova_liberada_guard_1.ProvaLiberadaGuard),
     (0, common_1.Post)(':courseId/provas/:provaId/responder'),
     (0, roles_decorator_1.roles)('Estudante'),
     __param(0, (0, common_1.Req)()),

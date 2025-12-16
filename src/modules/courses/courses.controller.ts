@@ -263,6 +263,8 @@ async responderProva(
   @Param('provaId') provaId: string,
   @Body() body: ResponderProvaDto,
 ) {
+
+   console.log('Controller responderProva =>', { courseId, provaId, body });
   const user = req.user;
   return this.coursesService.responderProva(
     user.uid,

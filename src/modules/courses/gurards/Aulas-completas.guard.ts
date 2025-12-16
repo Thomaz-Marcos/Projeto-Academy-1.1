@@ -20,7 +20,7 @@ export class AulasCompletasGuard implements CanActivate {
         throw new ForbiddenException('Dados inválidos para verificar liberação de prova.',);
       }
 
-      const matriculasSnap = await this.firestore.collection('Matriculas').where('userId','==',user.uid).
+      const matriculasSnap = await this.firestore.collection('Matriculas').where('userUid','==',user.uid).
       where('courseId','==',courseId).limit(1).get();
 
       if(matriculasSnap.empty){

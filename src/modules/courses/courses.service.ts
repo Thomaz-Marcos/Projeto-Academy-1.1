@@ -743,7 +743,7 @@ async responderAtividade(
   const gabaritoPayload: any = {
     questaoId: questaoDocRef.id,
     respostaCorreta: data.respostaCorreta,
-    pontuacãoMaxima: data.pontuaçãoMaxima,
+    pontuaçãoMaxima: data.pontuaçãoMaxima,
     pesoNaNota: data.pesoNaNota ?? 1,
     createdAt: new Date(),
   };
@@ -787,10 +787,18 @@ async getProvaParaAluno(userUid:string,courseId:string,provaId:string){
 
 
 async responderProva(userUid:string,courseId:string,provaId:string,data:ResponderProvaDto){
-   const matriculasSnap = await this.firestore.collection(this.matriculasCollection).where('userUid','==',userUid).
-  where('courseId','==',courseId).limit(1).get();
+   
+  this.logger.debug(
+    `responderProva userUid=${userUid} courseId=${courseId} provaId=${provaId}`,);
+
+  const matriculasSnap = await this.firestore.collection(this.matriculasCollection).where('userUid','==',userUid)
+  .where('courseId','==',courseId)
+  .limit(1).get();
 
   if(matriculasSnap.empty){
+     this.logger.warn(
+      `Nenhuma matrícula para userUid=${userUid} courseId=${courseId}`,
+    );
     throw new NotAcceptableException('Você não está matriculado neste curso');
   }
   const matriculaRef = matriculasSnap.docs[0].ref;
@@ -844,7 +852,7 @@ async responderProva(userUid:string,courseId:string,provaId:string,data:Responde
     if (gabarito && (tipo === 'multipla_escolha' || tipo === 'verdadeiro_falso')) {
       if (gabarito.respostaCorreta !== undefined){
         correta = respostaAluno === gabarito.respostaCorreta;
-        notaQuestao = correta ? pontuacaoMaxima  * pesoNaNota:0;
+        notaQuestao = correta ? pontuaçãoMaxima  * pesoNaNota:0;
       }
     } else{
       correta = null;
@@ -857,14 +865,14 @@ async responderProva(userUid:string,courseId:string,provaId:string,data:Responde
       respostaAluno,
       respostaCorreta: gabarito?.respostaCorreta ?? null, // só se quiser devolver
       correta,
-      pontuacaoMaxima,
+      pontuaçãoMaxima,
       pesoNaNota,
       notaQuestao,
     });
   });
 
   const provaData = provaDoc.data() as any;
-  const pontuacaoMaxima = provaData.pontuacaoMaxima ?? notaObtida;
+  const pontuaçãoMaxima = provaData.pontuaçãoMaxima ?? notaObtida;
 
   const payload: any = {
     userUid,
@@ -874,7 +882,7 @@ async responderProva(userUid:string,courseId:string,provaId:string,data:Responde
     respostas: data.respostas,
     detalhes,
     notaObtida,
-    pontuacaoMaxima,
+    pontuaçãoMaxima,
     respondidaEm: new Date(),
   };
 

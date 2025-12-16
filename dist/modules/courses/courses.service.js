@@ -554,7 +554,7 @@ let CoursesService = CoursesService_1 = class CoursesService {
         const gabaritoPayload = {
             questaoId: questaoDocRef.id,
             respostaCorreta: data.respostaCorreta,
-            pontuacãoMaxima: data.pontuaçãoMaxima,
+            pontuaçãoMaxima: data.pontuaçãoMaxima,
             pesoNaNota: data.pesoNaNota ?? 1,
             createdAt: new Date(),
         };
@@ -586,9 +586,12 @@ let CoursesService = CoursesService_1 = class CoursesService {
         };
     }
     async responderProva(userUid, courseId, provaId, data) {
-        const matriculasSnap = await this.firestore.collection(this.matriculasCollection).where('userUid', '==', userUid).
-            where('courseId', '==', courseId).limit(1).get();
+        this.logger.debug(`responderProva userUid=${userUid} courseId=${courseId} provaId=${provaId}`);
+        const matriculasSnap = await this.firestore.collection(this.matriculasCollection).where('userUid', '==', userUid)
+            .where('courseId', '==', courseId)
+            .limit(1).get();
         if (matriculasSnap.empty) {
+            this.logger.warn(`Nenhuma matrícula para userUid=${userUid} courseId=${courseId}`);
             throw new common_1.NotAcceptableException('Você não está matriculado neste curso');
         }
         const matriculaRef = matriculasSnap.docs[0].ref;
@@ -629,7 +632,7 @@ let CoursesService = CoursesService_1 = class CoursesService {
             if (gabarito && (tipo === 'multipla_escolha' || tipo === 'verdadeiro_falso')) {
                 if (gabarito.respostaCorreta !== undefined) {
                     correta = respostaAluno === gabarito.respostaCorreta;
-                    notaQuestao = correta ? pontuacaoMaxima * pesoNaNota : 0;
+                    notaQuestao = correta ? pontuaçãoMaxima * pesoNaNota : 0;
                 }
             }
             else {
@@ -642,13 +645,13 @@ let CoursesService = CoursesService_1 = class CoursesService {
                 respostaAluno,
                 respostaCorreta: gabarito?.respostaCorreta ?? null,
                 correta,
-                pontuacaoMaxima,
+                pontuaçãoMaxima,
                 pesoNaNota,
                 notaQuestao,
             });
         });
         const provaData = provaDoc.data();
-        const pontuacaoMaxima = provaData.pontuacaoMaxima ?? notaObtida;
+        const pontuaçãoMaxima = provaData.pontuaçãoMaxima ?? notaObtida;
         const payload = {
             userUid,
             matriculaId,
@@ -657,7 +660,7 @@ let CoursesService = CoursesService_1 = class CoursesService {
             respostas: data.respostas,
             detalhes,
             notaObtida,
-            pontuacaoMaxima,
+            pontuaçãoMaxima,
             respondidaEm: new Date(),
         };
         const docRef = await this.firestore
