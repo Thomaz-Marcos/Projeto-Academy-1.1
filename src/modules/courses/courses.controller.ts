@@ -306,4 +306,11 @@ async deletaProva(
   return this.coursesService.deleteProva(user.uid, courseId, provaId);
 }
 
+@Get('Meus/boletim')
+@roles('Estudante','Instrutor','ADMIN')
+async getMeuBoletim(@Req() req: AuthRequest){
+  const user = req.user;
+  return this.coursesService.getBoletimDoAluno(user.uid)
+}
+
 }

@@ -51,13 +51,19 @@ tipo:TipoQuestaoProva
 opcoes?: string[];
 
 
-  @IsOptional()
-  @IsString()
-  respostaCorreta?: string;
+@IsOptional()
+@IsString()
+respostaCorreta?: string;
+
 
 @IsNumber()
 @Min(0)
-pontuação:number;
+pontuaçãoMaxima:number;
+
+@IsOptional()
+@IsNumber()
+@Min(0)
+pesoNaNota?:number;
 }
 export class UpdateProvaDto {
   @IsOptional()

@@ -132,6 +132,10 @@ let CoursesController = class CoursesController {
         const user = req.user;
         return this.coursesService.deleteProva(user.uid, courseId, provaId);
     }
+    async getMeuBoletim(req) {
+        const user = req.user;
+        return this.coursesService.getBoletimDoAluno(user.uid);
+    }
 };
 exports.CoursesController = CoursesController;
 __decorate([
@@ -386,6 +390,14 @@ __decorate([
     __metadata("design:paramtypes", [Object, String, String]),
     __metadata("design:returntype", Promise)
 ], CoursesController.prototype, "deletaProva", null);
+__decorate([
+    (0, common_1.Get)('Meus/boletim'),
+    (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "getMeuBoletim", null);
 exports.CoursesController = CoursesController = __decorate([
     (0, common_1.UseGuards)(firestore_auth_guard_1.FirebaseAuthGuard, roles_guard_1.RolesGuard),
     (0, common_1.Controller)('cursos'),

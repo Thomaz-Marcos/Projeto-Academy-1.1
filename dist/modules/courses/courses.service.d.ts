@@ -141,4 +141,14 @@ export declare class CoursesService {
     deleteProva(instrutorUid: string, courseId: string, provaId: string): Promise<{
         sucesso: string;
     }>;
+    getBoletimDoAluno(userUid: string): Promise<{
+        id: string;
+        courseId: any;
+        courseTitle: any;
+        progressoCurso: any;
+        notaAtividades: any;
+        notaProvas: any;
+        notaFinalCurso: any;
+        createdAt: any;
+    }[]>;
 }

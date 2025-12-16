@@ -64,7 +64,8 @@ class CreateQuestaoProvaDto {
     tipo;
     opcoes;
     respostaCorreta;
-    pontuação;
+    pontuaçãoMaxima;
+    pesoNaNota;
 }
 exports.CreateQuestaoProvaDto = CreateQuestaoProvaDto;
 __decorate([
@@ -91,7 +92,13 @@ __decorate([
     (0, class_validator_1.IsNumber)(),
     (0, class_validator_1.Min)(0),
     __metadata("design:type", Number)
-], CreateQuestaoProvaDto.prototype, "pontua\u00E7\u00E3o", void 0);
+], CreateQuestaoProvaDto.prototype, "pontua\u00E7\u00E3oMaxima", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsNumber)(),
+    (0, class_validator_1.Min)(0),
+    __metadata("design:type", Number)
+], CreateQuestaoProvaDto.prototype, "pesoNaNota", void 0);
 class UpdateProvaDto {
     titulo;
     duracaoMinutos;

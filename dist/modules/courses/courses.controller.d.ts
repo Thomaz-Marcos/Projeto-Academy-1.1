@@ -133,5 +133,15 @@ export declare class CoursesController {
     deletaProva(req: AuthRequest, courseId: string, provaId: string): Promise<{
         sucesso: string;
     }>;
+    getMeuBoletim(req: AuthRequest): Promise<{
+        id: string;
+        courseId: any;
+        courseTitle: any;
+        progressoCurso: any;
+        notaAtividades: any;
+        notaProvas: any;
+        notaFinalCurso: any;
+        createdAt: any;
+    }[]>;
 }
 export {};

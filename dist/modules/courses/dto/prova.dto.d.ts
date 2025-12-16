@@ -14,7 +14,8 @@ export declare class CreateQuestaoProvaDto {
     tipo: TipoQuestaoProva;
     opcoes?: string[];
     respostaCorreta?: string;
-    pontuação: number;
+    pontuaçãoMaxima: number;
+    pesoNaNota?: number;
 }
 export declare class UpdateProvaDto {
     titulo?: string;

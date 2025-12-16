@@ -5,7 +5,7 @@ import { UpdateCoursesDto } from './dto/update-courses.dto';
 import { Role } from './../auth/roles.decorator';
 import { createAulasDto } from './dto/createaulas';
 import { updateAulaDto } from './dto/update-aulas.dto';
-import { CreateAtividadeDto, UpdateAtividadeDto,} from './dto/create-atividade.dto';
+import { AtividadeTipo, CreateAtividadeDto, UpdateAtividadeDto,} from './dto/create-atividade.dto';
 import { ResponderAtividadeDto } from './dto/responde-atvidade.dto';
 import { CreateProvaDto, CreateQuestaoProvaDto, UpdateProvaDto } from './dto/prova.dto';
 import { ResponderProvaDto } from './dto/responder-prova.dto';
@@ -254,6 +254,8 @@ async matriculasUserCourse(userUid: string, courseId: string) {
   aulasConcluidasIds: [],
   progressoCurso: 0,
   notaFinalCurso: null,
+  notasAtividades:0,
+  notaProva:0,
   createdAt: new Date(),
 };
 
@@ -583,52 +585,106 @@ await docRef.delete() // deleta a atividade dentro da aula
   };
 }
 
-async responderAtividade(userUid:string,courseId:string,aulaId:string,atividadeId:string,data:ResponderAtividadeDto){
-// Vai garante que o estudante vai ta matriculado no curso
- const matriculaSnap = await this.firestore.collection(this.matriculasCollection)
- .where('userUid','==',userUid).where('courseId','==',courseId).limit(1).get();
+async responderAtividade(
+  userUid: string,
+  courseId: string,
+  aulaId: string,
+  atividadeId: string,
+  data: ResponderAtividadeDto,
+) {
+  // 1) garante matrícula
+  const matriculaSnap = await this.firestore
+    .collection(this.matriculasCollection)
+    .where('userUid', '==', userUid)
+    .where('courseId', '==', courseId)
+    .limit(1)
+    .get();
 
- if(matriculaSnap.empty){
-  throw new NotAcceptableException('Você não está matriculado neste curso');
- }
-
- const matriculaId = matriculaSnap.docs[0].id;
-
-
- // Vai carregar a atividade para saber  tipo e responda correta
-
- const atividadeRef = this.firestore.collection(this.cursosCollection)
- .doc(courseId).collection(this.aulasSubCollection).doc(aulaId).collection(this.atividadeSubCollection).doc(atividadeId);
-
- const atividadeDoc = await atividadeRef.get();
-  if(!atividadeDoc.exists){
-    throw new NotAcceptableException('Atividade não encontrado');
+  if (matriculaSnap.empty) {
+    throw new NotAcceptableException('Você não está matriculado neste curso');
   }
 
-  const atvidade = atividadeDoc.data() as any;
+  const matriculaRef = matriculaSnap.docs[0].ref;
+  const matriculaId = matriculaSnap.docs[0].id;
 
-  let correta = null;
+  // 2) carrega atividade
+  const atividadeRef = this.firestore
+    .collection(this.cursosCollection)
+    .doc(courseId)
+    .collection(this.aulasSubCollection)
+    .doc(aulaId)
+    .collection(this.atividadeSubCollection)
+    .doc(atividadeId);
+
+  const atividadeDoc = await atividadeRef.get();
+  if (!atividadeDoc.exists) {
+    throw new NotAcceptableException('Atividade não encontrada');
+  }
+
+  const atividade = atividadeDoc.data() as any;
+
+  const tipo: AtividadeTipo = atividade.tipo;
+  const pontuacaoMaxima: number = atividade.pontuacaoMaxima ?? 0;
+  const pesoNaNota: number = atividade.pesoNaNota ?? 1;
+
+  let correta: boolean | null = null;
   let notaObtida = 0;
 
+  if (tipo === 'Quiz') {
+    if (atividade.respostaCorreta !== undefined) {
+      correta = data.respostaAluno === atividade.respostaCorreta;
+      notaObtida = correta ? pontuacaoMaxima : 0;
+    }
+  } else {
+    // ExercicioTexto / Upload: por padrão 0, para correção manual futura
+    correta = null;
+    notaObtida = 0;
+  }
 
-  const payload : any = {
+  const payload: any = {
     userUid,
     matriculaId,
     courseId,
     aulaId,
     atividadeId,
-    respondaAluno: data.respostaAluno,
+    respostaAluno: data.respostaAluno,
     correta,
     notaObtida,
-    tempoGastoSegundos:data.tempoGastoSegundos ?? null,
-    respondidaEm : new Date(),
-
+    pesoNaNota,
+    tempoGastoSegundos: data.tempoGastoSegundos ?? null,
+    respondidaEm: new Date(),
   };
-  Object.keys(payload).forEach((k) => payload[k] === undefined && delete payload[k]);
+  Object.keys(payload).forEach(
+    (k) => payload[k] === undefined && delete payload[k],
+  );
 
-   const docRef = await this.firestore.collection(this.respostasAtividadesCollection).add(payload);
-   return { id: docRef.id,...payload};
-   }
+  const respRef = await this.firestore
+    .collection(this.respostasAtividadesCollection)
+    .add(payload);
+
+  // 3) atualiza notaAtividades e notaFinalCurso na matrícula
+  const matriculaAtualSnap = await matriculaRef.get();
+  const mData = matriculaAtualSnap.data() as any;
+
+  const notaAtividadesAtual = mData.notaAtividades ?? 0;
+  const novaNotaAtividades = notaAtividadesAtual + notaObtida * pesoNaNota;
+
+  const notaProvas = mData.notaProvas ?? 0;
+
+  const notaFinalCurso =
+    Math.round((novaNotaAtividades * 0.4 + notaProvas * 0.6) * 100) / 100;
+
+  await matriculaRef.set(
+    {
+      notaAtividades: novaNotaAtividades,
+      notaFinalCurso,
+    },
+    { merge: true },
+  );
+
+  return { id: respRef.id, ...payload };
+}
+
 
  // Cria a prova dentro do curso 
    async createProva(instrutorUid:string,courseId:string,data:CreateProvaDto){
@@ -648,42 +704,59 @@ async responderAtividade(userUid:string,courseId:string,aulaId:string,atividadeI
  
    }
 
-   async CreateQuestaoProva(instrutorUid:string,courseId:string,provaId:string,data:CreateQuestaoProvaDto){
-    
-    const courseRef = this.firestore.collection(this.cursosCollection).doc(courseId);
-    const courseDoc = await courseRef.get();
+   async CreateQuestaoProva(
+  instrutorUid: string,
+  courseId: string,
+  provaId: string,
+  data: CreateQuestaoProvaDto,
+) {
+  const courseRef = this.firestore.collection(this.cursosCollection).doc(courseId);
+  const courseDoc = await courseRef.get();
 
-     if(!courseDoc.exists || courseDoc.data()?.ownerUid !== instrutorUid){
-      throw  new NotAcceptableException('Curso não encontrado para este instrutor');
-    }
-    const provaRef = courseRef.collection(this.provasSubCollection).doc(provaId);
-    const provaDoc = await provaRef.get();
-    if(!provaDoc.exists){
-      throw new NotAcceptableException('Prova não encontrado');
-    }
-    const  questoesRef = provaRef.collection(this.questaoProvasSubCollection);
+  if (!courseDoc.exists || courseDoc.data()?.ownerUid !== instrutorUid) {
+    throw new NotAcceptableException('Curso não encontrado para este instrutor');
+  }
 
-    const questaoPayload:any= {
-      enunciado: data.enunciado,
-      tipo:data.tipo,
-      opcoes: data.opcoes ?? [],
-      createdAt :  new Date(),
-    }
-    const questaoDocRef = await questoesRef.add(questaoPayload);
+  const provaRef = courseRef.collection(this.provasSubCollection).doc(provaId);
+  const provaDoc = await provaRef.get();
+  if (!provaDoc.exists) {
+    throw new NotAcceptableException('Prova não encontrada');
+  }
 
-    const gabaritosRef = provaRef.collection('Gabaritos');
-    const GabaritosPayload: any = {
-      questaoId: questaoDocRef.id,
-      respostaCorreta: data.respostaCorreta,
-      pontuação: data.pontuação,
-      createdAt: new Date(),
-    };
-    await gabaritosRef.doc(questaoDocRef.id).set(GabaritosPayload);
+  // Questão visível ao aluno
+  const questoesRef = provaRef.collection(this.questaoProvasSubCollection);
 
-    const snap = await questaoDocRef.get();
-    return {id:questaoDocRef.id,...snap.data()}
+  const questaoPayload: any = {
+    enunciado: data.enunciado,
+    tipo: data.tipo,
+    opcoes: data.opcoes ?? [],
+    createdAt: new Date(),
+  };
+  Object.keys(questaoPayload).forEach(
+    (k) => questaoPayload[k] === undefined && delete questaoPayload[k],
+  );
 
-   }
+  const questaoDocRef = await questoesRef.add(questaoPayload);
+
+  // Gabarito com pontuação/peso definidos pelo instrutor
+  const gabaritosRef = provaRef.collection('Gabaritos');
+  const gabaritoPayload: any = {
+    questaoId: questaoDocRef.id,
+    respostaCorreta: data.respostaCorreta,
+    pontuacãoMaxima: data.pontuaçãoMaxima,
+    pesoNaNota: data.pesoNaNota ?? 1,
+    createdAt: new Date(),
+  };
+  Object.keys(gabaritoPayload).forEach(
+    (k) => gabaritoPayload[k] === undefined && delete gabaritoPayload[k],
+  );
+
+  await gabaritosRef.doc(questaoDocRef.id).set(gabaritoPayload);
+
+  const snap = await questaoDocRef.get();
+  return { id: questaoDocRef.id, ...snap.data() };
+}
+
 
 async getProvaParaAluno(userUid:string,courseId:string,provaId:string){
   const matriculasSnap = await this.firestore.collection(this.matriculasCollection).where('userUid','==',userUid).
@@ -760,12 +833,22 @@ async responderProva(userUid:string,courseId:string,provaId:string,data:Responde
   questoes.forEach((q, index) => {
     const respostaAluno = data.respostas[index];
     const gabarito = gabaritosMap.get(q.id);
-    let correta: boolean | null = null;
-    let notaQuestao = 0;
+     const tipo = q.tipo;
+     const pontuaçãoMaxima =gabarito?.pontuaçãoMaxima ?? 0;
+     const pesoNaNota = gabarito?.pesoNaNota ?? 1 ;
 
-    if (gabarito && (q.tipo === 'multipla_escolha' || q.tipo === 'verdadeiro_falso')) {
-      correta = respostaAluno === gabarito.respostaCorreta;
-      notaQuestao = correta ? gabarito.pontuacao ?? 0 : 0;
+     let correta: boolean | null = null;
+     let notaQuestao = 0;
+    
+
+    if (gabarito && (tipo === 'multipla_escolha' || tipo === 'verdadeiro_falso')) {
+      if (gabarito.respostaCorreta !== undefined){
+        correta = respostaAluno === gabarito.respostaCorreta;
+        notaQuestao = correta ? pontuacaoMaxima  * pesoNaNota:0;
+      }
+    } else{
+      correta = null;
+      notaQuestao = 0;
     }
 
     notaObtida += notaQuestao;
@@ -774,6 +857,8 @@ async responderProva(userUid:string,courseId:string,provaId:string,data:Responde
       respostaAluno,
       respostaCorreta: gabarito?.respostaCorreta ?? null, // só se quiser devolver
       correta,
+      pontuacaoMaxima,
+      pesoNaNota,
       notaQuestao,
     });
   });
@@ -793,13 +878,33 @@ async responderProva(userUid:string,courseId:string,provaId:string,data:Responde
     respondidaEm: new Date(),
   };
 
-  const docRef = await this.firestore
-    .collection(this.respostasProvasCollection)
-    .add(payload);
+ const docRef = await this.firestore
+  .collection(this.respostasProvasCollection)
+  .add(payload);
 
-  await matriculaRef.set({ notaProvas: notaObtida }, { merge: true });
+// Atualiza notaProvas e notaFinalCurso na matrícula
+const matriculaSnapAtual = await matriculaRef.get();
+const mData = matriculaSnapAtual.data() as any;
 
-  return { id: docRef.id, ...payload };
+const notaProvasAtual = mData.notaProvas ?? 0;
+// se quiser somar todas as provas:
+const novaNotaProvas = notaProvasAtual + notaObtida;
+// se quiser só a última prova, use: const novaNotaProvas = notaObtida;
+
+const notaAtividades = mData.notaAtividades ?? 0;
+
+const notaFinalCurso =
+  Math.round((notaAtividades * 0.4 + novaNotaProvas * 0.6) * 100) / 100;
+
+await matriculaRef.set(
+  {
+    notaProvas: novaNotaProvas,
+    notaFinalCurso,
+  },
+  { merge: true },
+);
+
+return { id: docRef.id, ...payload };
 }
 
 async getProvaComGabarito(instrutorUid:string,courseId:string,provaId:string,){
@@ -903,6 +1008,30 @@ async deleteProva(instrutorUid: string, courseId: string, provaId: string) {
   await provaRef.delete();
 
   return { sucesso: 'prova deletada' };
+}
+
+
+async getBoletimDoAluno(userUid:string){
+  const snap = await this.firestore.collection(this.matriculasCollection).where('userUid','==',userUid).get();
+
+  if(snap.empty){
+    return [];
+  }
+
+  return snap.docs.map((doc)=> {
+    const data = doc.data() as any;
+    return {
+     id: doc.id,
+      courseId: data.courseId,
+      courseTitle: data.courseTitle,
+      progressoCurso: data.progressoCurso ?? 0,
+      notaAtividades: data.notaAtividades ?? 0,
+      notaProvas: data.notaProvas ?? 0,
+      notaFinalCurso: data.notaFinalCurso ?? null,
+      createdAt: data.createdAt  && typeof data.createdAt.todate === 'function' ?
+      data.createdAt.toDate().toISOString() : null,
+    };
+  });
 }
 
 
