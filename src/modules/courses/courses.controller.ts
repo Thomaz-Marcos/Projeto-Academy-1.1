@@ -23,6 +23,8 @@ import { CreateAtividadeDto ,UpdateAtividadeDto } from './dto/create-atividade.d
 import { ResponderAtividadeDto } from './dto/responde-atvidade.dto';
 import { CreateProvaDto,CreateQuestaoProvaDto, UpdateProvaDto } from './dto/prova.dto';
 import { ResponderProvaDto } from './dto/responder-prova.dto';
+import { AulasCompletasGuard } from './gurards/Aulas-completas.guard';
+import { ProvaLiberadaGuard } from './gurards/prova-liberada.guard';
 
 interface AuthRequest extends Request {
   user: { uid: string; [key: string]: any };
@@ -252,6 +254,7 @@ async getProvaParaAluno(
 }
 
 // Aluno responde prova
+@UseGuards(AulasCompletasGuard,ProvaLiberadaGuard)
 @Post(':courseId/provas/:provaId/responder')
 @roles('Estudante')
 async responderProva(
@@ -312,5 +315,6 @@ async getMeuBoletim(@Req() req: AuthRequest){
   const user = req.user;
   return this.coursesService.getBoletimDoAluno(user.uid)
 }
+
 
 }

@@ -16,7 +16,7 @@ Este backend fornece os serviços de gestão educacional que alimentam o fronten
 
 - Controle de acesso por função (Estudante, Instrutor, ADMIN)
 - Criação e gerenciamento de cursos e aulas
-- Sistema de matrículas com progresso automático
+- Sistema de matrículas com cálculo automático de progresso
 - Atividades e provas com correção automática
 - Integração direta com usuários do Firebase
 
@@ -45,11 +45,11 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
 
 - CRUD de cursos (Instrutor / ADMIN).
 - Listagem de:
-  - Cursos publicados (`/cursos/Disponiveis`).
-  - Cursos em que o usuário está matriculado (`/cursos/Meus`).
+  - Cursos publicados (`GET /cursos/Disponiveis`).
+  - Cursos em que o usuário está matriculado (`GET /cursos/Meus`).
 - Matrícula de usuários em cursos, com:
-  - Dados do aluno e instrutor.
-  - Contagem de aulas do curso.
+  - Dados do aluno e do instrutor.
+  - Contagem total de aulas do curso.
   - Progresso inicial zerado.
 
 ### Aulas
@@ -57,40 +57,51 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
 - Criação, atualização e exclusão de aulas por curso.
 - Suporte a diferentes tipos de conteúdo (PDF, vídeo gravado, live).
 - Endpoint para concluir aula:
-  - Marca a aula como concluída na matrícula.
+  - Marca a aula como concluída na matrícula do aluno.
   - Recalcula automaticamente o progresso do curso em porcentagem.
 
 ### Atividades
 
 - CRUD de atividades dentro de uma aula.
 - Verificação de matrícula antes de listar ou responder atividades.
+- Cada atividade pode ter:
+  - `pontuacaoMaxima` e `pesoNaNota`, definidos pelo instrutor.
 - Armazenamento das respostas de atividades em coleção própria (`respostasAtividade`), incluindo:
   - uid do aluno
   - id da matrícula
-  - tempo gasto
-  - data/hora da resposta
+  - resposta do aluno, tempo gasto e data/hora da resposta
+  - nota obtida por atividade
+- Atualização automática de `notaAtividades` e `notaFinalCurso` na matrícula.
 
 ### Provas e Questões
 
-- Criação de provas dentro de um curso (`/cursos/:courseId/provas`).
-- Criação de questões por prova (`/cursos/:courseId/provas/:provaId/questoes`), com:
+- Criação de provas dentro de um curso (`POST /cursos/:courseId/provas`).
+- Criação de questões por prova (`POST /cursos/:courseId/provas/:provaId/questoes`), com:
   - Enunciado
-  - Tipo de questão (múltipla escolha, verdadeiro/falso, etc.)
-  - Opções
+  - Tipo de questão (múltipla escolha, verdadeiro/falso, dissertativa)
+  - Opções (quando aplicável)
+  - `pontuacaoMaxima` e `pesoNaNota` definidos pelo instrutor
 - **Gabarito seguro:**
   - Dados exibidos ao aluno ficam em `Provas/{provaId}/Questoes`.
-  - Gabarito (resposta correta e pontuação) é salvo em `Provas/{provaId}/Gabaritos`, nunca exposto nas rotas públicas.
+  - Gabarito (resposta correta, pontuação e peso) é salvo em `Provas/{provaId}/Gabaritos`, nunca exposto nas rotas públicas.
 - Endpoints:
   - Aluno busca prova para responder (`GET /cursos/:courseId/provas/:provaId`) – exige matrícula.
-  - Aluno responde prova (`POST /cursos/:courseId/provas/:provaId/responder`) – corrige automaticamente usando o gabarito e grava nota.
+  - Aluno responde prova (`POST /cursos/:courseId/provas/:provaId/responder`) – corrige automaticamente usando o gabarito, grava a nota da prova e atualiza `notaProvas` e `notaFinalCurso` na matrícula.
   - Instrutor/ADMIN vê prova com gabarito (`GET /cursos/:courseId/provas/:provaId/gabarito`).
   - Atualização e exclusão de provas, incluindo remoção de questões, gabaritos e respostas associadas.
+
+  **Bit de acesso á prova:** 
+  - O estudante só pode responder à prova depois de concluir todas as aulas do curso; um guarda dedicado valida se aulasConcluidas >= totalAulasna matrícula antes de permitir o envio das respostas.​
+  - Opcionalmente, o instrutor controla a disponibilidade da prova por dataInicio, dataFime/ou flag liberada; um segundo guarda bloqueia o acesso fora da janela configurada ou enquanto a prova não estiver liberada.​
 
 ---
 
 ## Próximos Passos
 
+
 - Integrar totalmente com o frontend Evereste Academy (Angular).
 - Fazer que os estudantes posso realizar a prova, mas so depois de termiar as aulas e o instrutor libera 
 - Fazer as notas dos alunos(Depois de realizar as ativididas e provas)
+- Integração completa com o frontend Evereste Academy (Angular).
+- Expor endpoints de relatórios e boletins mais detalhados (histórico de notas por curso, ranking, etc.).
 
