@@ -5,6 +5,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { createUserDto } from '../auth/dto/create-user.dto';
 import { getAuth, UserRecord  } from 'firebase-admin/auth';
+import { getMessaging } from 'firebase-admin/messaging';
 
 dotenv.config();
 
@@ -15,6 +16,8 @@ const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath,'utf8'));
 export class FirebaseAdminService {
   
     private readonly logger = new Logger(FirebaseAdminService.name);
+  getFirebase: any;
+  firestore: any;
   
     constructor() {
       if (!admin.apps.length) {
@@ -27,8 +30,12 @@ export class FirebaseAdminService {
         this.logger.log('Firebase Admin SDK inicializado');
       }
     }
-    getFirebase() {
-      return admin.firestore();
+    getfirebase(){
+    return admin.firestore}
+
+     // Função do  Firebase Admin SDK  para enviar mensagens Firebase Cloud Messaging (FCM)
+    get messaging(){
+      return getMessaging
     }
  
   async getUserByUid(uid: string): Promise<UserRecord> {

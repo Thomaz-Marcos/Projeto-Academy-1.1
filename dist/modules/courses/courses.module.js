@@ -12,12 +12,13 @@ const courses_controller_1 = require("./courses.controller");
 const courses_service_1 = require("./courses.service");
 const firebase_admin_module_1 = require("../firebase-admin/firebase-admin.module");
 const auth_module_1 = require("../auth/auth.module");
+const notifica__o_module_1 = require("../notifica\u00E7\u00E3o/notifica\u00E7\u00E3o.module");
 let CoursesModule = class CoursesModule {
 };
 exports.CoursesModule = CoursesModule;
 exports.CoursesModule = CoursesModule = __decorate([
     (0, common_1.Module)({
-        imports: [firebase_admin_module_1.FirebaseAdminModule, (0, common_1.forwardRef)(() => auth_module_1.AuthModule)],
+        imports: [firebase_admin_module_1.FirebaseAdminModule, (0, common_1.forwardRef)(() => auth_module_1.AuthModule), notifica__o_module_1.NotificaçãoModule],
         controllers: [courses_controller_1.CoursesController],
         providers: [courses_service_1.CoursesService],
         exports: [courses_service_1.CoursesService]

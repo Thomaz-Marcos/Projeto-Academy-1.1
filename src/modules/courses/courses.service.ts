@@ -9,20 +9,24 @@ import { AtividadeTipo, CreateAtividadeDto, UpdateAtividadeDto,} from './dto/cre
 import { ResponderAtividadeDto } from './dto/responde-atvidade.dto';
 import { CreateProvaDto, CreateQuestaoProvaDto, UpdateProvaDto } from './dto/prova.dto';
 import { ResponderProvaDto } from './dto/responder-prova.dto';
+import { NotificaçãoService } from '../notificação/notificaçao.service';
+import { title } from 'process';
 
 @Injectable()
 export class CoursesService {
   private readonly logger = new Logger(CoursesService.name);
   private readonly cursosCollection = 'Cursos';
   private readonly matriculasCollection = 'Matriculas';
-  private readonly aulasSubCollection = 'Aulas'
-  private readonly atividadeSubCollection = 'Atividade'
+  private readonly aulasSubCollection = 'Aulas';
+  private readonly atividadeSubCollection = 'Atividade';
   private readonly respostasAtividadesCollection = "respontas de Atividade";
   private readonly provasSubCollection = 'Provas';
   private readonly questaoProvasSubCollection = 'Questoes';
-  private readonly respostasProvasCollection = 'Respontas de provas'
+  private readonly respostasProvasCollection = 'Respontas de provas';
 
-  constructor(private readonly firebaseAdminService: FirebaseAdminService) {}
+  constructor(private readonly firebaseAdminService: FirebaseAdminService,
+    private readonly notificaçãoService : NotificaçãoService,
+  ) {}
 
   private get firestore() {
     return this.firebaseAdminService.getFirebase(); // Metodo que expoe admin.Firestore()
@@ -225,7 +229,7 @@ async matriculasUserCourse(userUid: string, courseId: string) {
   }
 
   const courseData = courseDoc.data() as any;
-  const courseTitle = courseData.titulo ?? courseData.nome ?? courseData.titulo;
+  const courseTitle = courseData.titulo ?? courseData.nome ?? courseData.title;
   const instrutorUid = courseData.ownerUid;
 
   // 3) carrega dados do aluno e do instrutor via Admin SDK
@@ -254,8 +258,8 @@ async matriculasUserCourse(userUid: string, courseId: string) {
   aulasConcluidasIds: [],
   progressoCurso: 0,
   notaFinalCurso: null,
-  notasAtividades:0,
-  notaProva:0,
+  notaAtividades:0,
+  notaProvas:0,
   createdAt: new Date(),
 };
 
@@ -264,6 +268,23 @@ Object.keys(payload).forEach((k) => payload[k] === undefined && delete payload[k
   const docRef = await this.firestore
     .collection(this.matriculasCollection)
     .add(payload);
+
+    // Notificação de matricula confirmada
+
+    try{
+      const tokenSnap = await this.firestore.collection('UserNotificationTokens').doc(userUid).get();
+      const token = (tokenSnap.data() as any)?.token;
+
+      if (token){
+        await this.notificaçãoService.sendToToken(token,{
+          title: 'matricula confirmada',
+          body:`Você foi matriculado no curso ${courseId}`,
+          data:{courseId},
+        });
+      }
+    } catch (e) {
+      this.logger.warn('Falha ao enviar notificação de matricula', e as any)
+    }
 
   return { sucesso: true, id: docRef.id, ...payload };
 }
@@ -342,7 +363,7 @@ async createAulas(instrutorUid: string, courseId: string, data: createAulasDto) 
   }
 
   const courseData = courseDoc.data() as any;
-  const totalAulas = courseData.totalLessons ?? 0;
+  const totalAulas = courseData.totalAulas ?? 0;
 
   // conta aulas já criadas
   const aulasSnap = await courseRef.collection(this.aulasSubCollection).get();
@@ -353,7 +374,7 @@ async createAulas(instrutorUid: string, courseId: string, data: createAulasDto) 
   }
 
   const aulasRef = courseRef.collection(this.aulasSubCollection);
-  const payload: any = { ...data, createAt: new Date() };
+  const payload: any = { ...data, createdAt: new Date() };
   Object.keys(payload).forEach((k) => payload[k] === undefined && delete payload[k]);
 
   const docRef = await aulasRef.add(payload);
@@ -393,51 +414,81 @@ async concluirAula(userUid: string, courseId: string, aulaId: string) {
     throw new NotAcceptableException('Aula inválida');
   }
 
-  return await this.firestore.runTransaction(async (transaction) => {
+  // 1) roda a transaction e guarda o resultado
+  const result = await this.firestore.runTransaction(async (transaction) => {
     const matriculasRef = this.firestore.collection(this.matriculasCollection);
     const snap = await transaction.get(
-      matriculasRef.where('userUid', '==', userUid).where('courseId', '==', courseId).limit(1)
+      matriculasRef
+        .where('userUid', '==', userUid)
+        .where('courseId', '==', courseId)
+        .limit(1),
     );
 
     if (snap.empty) {
-      throw new NotAcceptableException('Você não está matriculado neste curso');
+      throw new NotAcceptableException(
+        'Você não está matriculado neste curso',
+      );
     }
 
     const docRef = snap.docs[0].ref;
     const data = snap.docs[0].data() as any;
 
-    const aulasConcluidasIds = (data.aulasConcluidasIds ?? []).filter(Boolean) as string[];
+    const aulasConcluidasIds = (data.aulasConcluidasIds ?? []).filter(
+      Boolean,
+    ) as string[];
+
     if (aulasConcluidasIds.includes(aulaId)) {
-      // Aula já concluída
       return {
         sucesso: true,
         progressoCurso: data.progressoCurso ?? 0,
         aulasConcluidas: aulasConcluidasIds.length,
         totalAulas: data.totalAulas ?? 0,
-        mensagem: 'Aula já estava concluída'
+        mensagem: 'Aula já estava concluída',
       };
     }
 
-    // Adiciona aula e recalcula tudo
     const totalAulas = data.totalAulas ?? 0;
     const novasConcluidasIds = [...aulasConcluidasIds, aulaId];
     const aulasConcluidas = novasConcluidasIds.length;
-    const progressoCurso = totalAulas > 0 ? Math.round((aulasConcluidas / totalAulas) * 100) : 0;
+    const progressoCurso =
+      totalAulas > 0 ? Math.round((aulasConcluidas / totalAulas) * 100) : 0;
 
     transaction.update(docRef, {
       aulasConcluidasIds: novasConcluidasIds,
       aulasConcluidas,
-      progressoCurso
+      progressoCurso,
     });
 
     return {
       sucesso: true,
       progressoCurso,
       aulasConcluidas,
-      totalAulas
+      totalAulas,
     };
   });
+// enviar notificação  de que o aluno concluir uma aula 
+  try {
+    const tokenSnap = await this.firestore
+      .collection('UserNotificationTokens')
+      .doc(userUid)
+      .get();
+    const token = (tokenSnap.data() as any)?.token;
+
+    if (token) {
+      await this.notificaçãoService.sendToToken(token, {
+        title: 'Aula concluída',
+        body: 'Você concluiu uma aula do curso.',
+        data: { courseId, aulaId },
+      });
+    }
+  } catch (e) {
+    this.logger.warn('Falha ao enviar notificação de aula concluída', e as any);
+  }
+
+  return result;
 }
+
+
 
 async deleteAula(instrutorUId: string, courseId: string, aulaId: string, body: updateAulaDto){
   if(!aulaId || typeof aulaId !=="string"){
@@ -517,7 +568,7 @@ async updateAtividade(instrutorUId:string,courseId:string,aulaId:string,atividad
 async deleteAtividade(instrutorUId:string,courseId:string,aulaId:string,atividadeId:string,){
   const courseRef = this.firestore.collection(this.cursosCollection).doc(courseId);
   const courseDoc = await courseRef.get();
-  if (!courseDoc.exists || courseDoc.data()?.ownerUid ! ==instrutorUId){
+  if (!courseDoc.exists || courseDoc.data()?.ownerUid !==instrutorUId){
      throw new NotAcceptableException('Curso não encontrado para este instrutor');
   }
   const aulasRef = courseRef.collection(this.aulasSubCollection).doc(aulaId);
@@ -525,12 +576,12 @@ async deleteAtividade(instrutorUId:string,courseId:string,aulaId:string,atividad
   if(!aulaDoc.exists){
     throw new NotAcceptableException('Aula não encontrada');
   }
-  const docRef = courseRef.collection(this.aulasSubCollection).doc(aulaId);
-  const snap = await docRef.get();
+  const atividadeRef = aulasRef.collection(this.atividadeSubCollection).doc(atividadeId);
+  const snap = await atividadeRef.get();
  if(!snap.exists){
   throw new NotAcceptableException('Atividade não encotrada');
  }
-await docRef.delete() // deleta a atividade dentro da aula
+await atividadeRef.delete() // deleta a atividade dentro da aula
  return { sucesso: 'Atividade deletada'};
 }
   // lista as atividade de uma aula 
@@ -682,6 +733,21 @@ async responderAtividade(
     { merge: true },
   );
 
+  try{
+    const tokenSnap = await this.firestore.collection('UserNotificationTokens').doc(userUid).get();
+    const token = (tokenSnap.data() as any)?.token;
+
+    if(token){
+      await this.notificaçãoService.sendToToken(token,{
+        title: 'Atividade respondida',
+        body: `Sua atividade foi registrada e a nota foi atualizada`,
+        data:{courseId,aulaId,atividadeId},
+      });
+    }
+
+  }catch(e){
+    this.logger.warn('Falha ao enviar notificação de atividade', e as any)
+  }
   return { id: respRef.id, ...payload };
 }
 
@@ -912,6 +978,22 @@ await matriculaRef.set(
   { merge: true },
 );
 
+try{
+  const tokenSnap = await this.firestore.collection('UserNotificationTokens').doc(userUid).get();
+  const token = (tokenSnap.data() as any)?.token;
+
+  if(token){
+    await this.notificaçãoService.sendToToken(token,{
+       title: 'Prova respondida',
+       body: `Sua nota da prova foi resgitrada: ${notaObtida}/${pontuaçãoMaxima}`,
+       data:{courseId,provaId},
+    });
+  }
+
+}catch(e) {
+  this.logger.warn('Falha ao enviar notificação de prova',e as any);
+}
+
 return { id: docRef.id, ...payload };
 }
 
@@ -1036,7 +1118,7 @@ async getBoletimDoAluno(userUid:string){
       notaAtividades: data.notaAtividades ?? 0,
       notaProvas: data.notaProvas ?? 0,
       notaFinalCurso: data.notaFinalCurso ?? null,
-      createdAt: data.createdAt  && typeof data.createdAt.todate === 'function' ?
+      createdAt: data.createdAt  && typeof data.createdAt.toDate === 'function' ?
       data.createdAt.toDate().toISOString() : null,
     };
   });
@@ -1111,7 +1193,7 @@ async getBoletimDetalhadoAlunoCurso(userUid:string,courseId:string){
       pesoNaNota: d.pesoNaNota ?? 0,
       respondidaEm:
       d.respondidasEm && typeof d.respondidaEm.toDate === 'function' ?
-      d.respondidasEm.toDate().toISOString():null,
+      d.respondidaEm.toDate().toISOString():null,
     };
   });
 
@@ -1128,7 +1210,7 @@ async getBoletimDetalhadoAlunoCurso(userUid:string,courseId:string){
       pontuaçãoMaxima: d.pontuaçãoMaxima ?? 0,
       respondidaEm: 
       d.respondidasEm && typeof d.respondidasEm.toDate ==='function'?
-      d.respondidasEm.toDate().toISOString():null,
+      d.respondidaEm.toDate().toISOString():null,
       detalhes:d.detalhes ??[],
     };
    });

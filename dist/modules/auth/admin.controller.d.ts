@@ -36,10 +36,6 @@ export declare class AdminController {
     }>;
     mudarInstrutor(courseId: string, novoInstrutorUid: string): Promise<{
         success: boolean;
-        curso: {
-            ownerUid: string;
-            updatedAt: Date;
-            id: string;
-        };
+        curso: any;
     }>;
 }

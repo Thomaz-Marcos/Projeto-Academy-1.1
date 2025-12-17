@@ -2,9 +2,11 @@ import { AuthService } from './auth.service';
 import { ValidateTokenDto } from './dto/validate-token-dto';
 import { createUserDto } from './dto/create-user.dto';
 import { LoginDto } from './dto/login.dto';
+import { FirebaseAdminService } from '../firebase-admin/firebase-admin.service';
 export declare class AuthController {
     private readonly authService;
-    constructor(authService: AuthService);
+    private readonly firebaseAdminService;
+    constructor(authService: AuthService, firebaseAdminService: FirebaseAdminService);
     validate(Body: ValidateTokenDto): Promise<import("firebase-admin/auth").DecodedIdToken>;
     signup(body: createUserDto): Promise<{
         uid: string;
@@ -17,5 +19,16 @@ export declare class AuthController {
         refreshToken: any;
         expiresIn: any;
         localId: any;
+    }>;
+    registerFcmToken(req: Request & {
+        user: {
+            uid: string;
+            email: string;
+            role: string;
+        };
+    }, body: {
+        token: string;
+    }): Promise<{
+        ok: boolean;
     }>;
 }

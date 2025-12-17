@@ -19,10 +19,14 @@ const validate_token_dto_1 = require("./dto/validate-token-dto");
 const create_user_dto_1 = require("./dto/create-user.dto");
 const login_dto_1 = require("./dto/login.dto");
 const public_decorator_1 = require("./public.decorator");
+const firestore_auth_guard_1 = require("./firestore-auth.guard");
+const firebase_admin_service_1 = require("../firebase-admin/firebase-admin.service");
 let AuthController = class AuthController {
     authService;
-    constructor(authService) {
+    firebaseAdminService;
+    constructor(authService, firebaseAdminService) {
         this.authService = authService;
+        this.firebaseAdminService = firebaseAdminService;
     }
     async validate(Body) {
         return await this.authService.validateToken(Body.token);
@@ -32,6 +36,15 @@ let AuthController = class AuthController {
     }
     async LoginDto(body) {
         return this.authService.login(body);
+    }
+    async registerFcmToken(req, body) {
+        const user = req.user;
+        const firestore = this.firebaseAdminService.getFirebase;
+        await firestore.collection('UserNotificationTokens').doc(user.uid).set({
+            token: body.token,
+            updatedAt: new Date(),
+        }, { merge: true });
+        return { ok: true };
     }
 };
 exports.AuthController = AuthController;
@@ -58,8 +71,18 @@ __decorate([
     __metadata("design:paramtypes", [login_dto_1.LoginDto]),
     __metadata("design:returntype", Promise)
 ], AuthController.prototype, "LoginDto", null);
+__decorate([
+    (0, common_1.UseGuards)(firestore_auth_guard_1.FirebaseAuthGuard),
+    (0, common_1.Post)('me/fcm-token'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], AuthController.prototype, "registerFcmToken", null);
 exports.AuthController = AuthController = __decorate([
     (0, common_1.Controller)('Auth'),
-    __metadata("design:paramtypes", [auth_service_1.AuthService])
+    __metadata("design:paramtypes", [auth_service_1.AuthService,
+        firebase_admin_service_1.FirebaseAdminService])
 ], AuthController);
 //# sourceMappingURL=auth.controller.js.map

@@ -1,10 +1,14 @@
 import * as admin from 'firebase-admin';
 import { createUserDto } from '../auth/dto/create-user.dto';
 import { UserRecord } from 'firebase-admin/auth';
+import { getMessaging } from 'firebase-admin/messaging';
 export declare class FirebaseAdminService {
     private readonly logger;
+    getFirebase: any;
+    firestore: any;
     constructor();
-    getFirebase(): admin.firestore.Firestore;
+    getfirebase(): typeof admin.firestore;
+    get messaging(): typeof getMessaging;
     getUserByUid(uid: string): Promise<UserRecord>;
     verifyIdToken(token: string): Promise<import("firebase-admin/auth").DecodedIdToken>;
     setUserRole(uid: string, role: 'Estudante' | 'Instrutor' | 'ADMIN'): Promise<void>;

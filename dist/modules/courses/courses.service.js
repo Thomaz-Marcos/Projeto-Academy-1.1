@@ -13,8 +13,10 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.CoursesService = void 0;
 const common_1 = require("@nestjs/common");
 const firebase_admin_service_1 = require("../firebase-admin/firebase-admin.service");
+const notifica_ao_service_1 = require("../notifica\u00E7\u00E3o/notifica\u00E7ao.service");
 let CoursesService = CoursesService_1 = class CoursesService {
     firebaseAdminService;
+    notificaçãoService;
     logger = new common_1.Logger(CoursesService_1.name);
     cursosCollection = 'Cursos';
     matriculasCollection = 'Matriculas';
@@ -24,8 +26,9 @@ let CoursesService = CoursesService_1 = class CoursesService {
     provasSubCollection = 'Provas';
     questaoProvasSubCollection = 'Questoes';
     respostasProvasCollection = 'Respontas de provas';
-    constructor(firebaseAdminService) {
+    constructor(firebaseAdminService, notificaçãoService) {
         this.firebaseAdminService = firebaseAdminService;
+        this.notificaçãoService = notificaçãoService;
     }
     get firestore() {
         return this.firebaseAdminService.getFirebase();
@@ -171,7 +174,7 @@ let CoursesService = CoursesService_1 = class CoursesService {
             throw new common_1.NotAcceptableException('Curso não encontrado');
         }
         const courseData = courseDoc.data();
-        const courseTitle = courseData.titulo ?? courseData.nome ?? courseData.titulo;
+        const courseTitle = courseData.titulo ?? courseData.nome ?? courseData.title;
         const instrutorUid = courseData.ownerUid;
         const aluno = await this.firebaseAdminService.getUserByUid(userUid);
         const instrutor = await this.firebaseAdminService.getUserByUid(instrutorUid);
@@ -193,14 +196,28 @@ let CoursesService = CoursesService_1 = class CoursesService {
             aulasConcluidasIds: [],
             progressoCurso: 0,
             notaFinalCurso: null,
-            notasAtividades: 0,
-            notaProva: 0,
+            notaAtividades: 0,
+            notaProvas: 0,
             createdAt: new Date(),
         };
         Object.keys(payload).forEach((k) => payload[k] === undefined && delete payload[k]);
         const docRef = await this.firestore
             .collection(this.matriculasCollection)
             .add(payload);
+        try {
+            const tokenSnap = await this.firestore.collection('UserNotificationTokens').doc(userUid).get();
+            const token = tokenSnap.data()?.token;
+            if (token) {
+                await this.notificaçãoService.sendToToken(token, {
+                    title: 'matricula confirmada',
+                    body: `Você foi matriculado no curso ${courseId}`,
+                    data: { courseId },
+                });
+            }
+        }
+        catch (e) {
+            this.logger.warn('Falha ao enviar notificação de matricula', e);
+        }
         return { sucesso: true, id: docRef.id, ...payload };
     }
     async getCourseAulasForUser(userUid, courseId) {
@@ -261,14 +278,14 @@ let CoursesService = CoursesService_1 = class CoursesService {
             throw new common_1.NotAcceptableException('Curso não encontrado para este instrutor');
         }
         const courseData = courseDoc.data();
-        const totalAulas = courseData.totalLessons ?? 0;
+        const totalAulas = courseData.totalAulas ?? 0;
         const aulasSnap = await courseRef.collection(this.aulasSubCollection).get();
         const aulasCriadas = aulasSnap.size;
         if (totalAulas > 0 && aulasCriadas >= totalAulas) {
             throw new common_1.NotAcceptableException('Número máximo de aulas para este curso já foi atingido');
         }
         const aulasRef = courseRef.collection(this.aulasSubCollection);
-        const payload = { ...data, createAt: new Date() };
+        const payload = { ...data, createdAt: new Date() };
         Object.keys(payload).forEach((k) => payload[k] === undefined && delete payload[k]);
         const docRef = await aulasRef.add(payload);
         const snap = await docRef.get();
@@ -300,9 +317,12 @@ let CoursesService = CoursesService_1 = class CoursesService {
         if (!aulaId || typeof aulaId !== 'string') {
             throw new common_1.NotAcceptableException('Aula inválida');
         }
-        return await this.firestore.runTransaction(async (transaction) => {
+        const result = await this.firestore.runTransaction(async (transaction) => {
             const matriculasRef = this.firestore.collection(this.matriculasCollection);
-            const snap = await transaction.get(matriculasRef.where('userUid', '==', userUid).where('courseId', '==', courseId).limit(1));
+            const snap = await transaction.get(matriculasRef
+                .where('userUid', '==', userUid)
+                .where('courseId', '==', courseId)
+                .limit(1));
             if (snap.empty) {
                 throw new common_1.NotAcceptableException('Você não está matriculado neste curso');
             }
@@ -315,7 +335,7 @@ let CoursesService = CoursesService_1 = class CoursesService {
                     progressoCurso: data.progressoCurso ?? 0,
                     aulasConcluidas: aulasConcluidasIds.length,
                     totalAulas: data.totalAulas ?? 0,
-                    mensagem: 'Aula já estava concluída'
+                    mensagem: 'Aula já estava concluída',
                 };
             }
             const totalAulas = data.totalAulas ?? 0;
@@ -325,15 +345,33 @@ let CoursesService = CoursesService_1 = class CoursesService {
             transaction.update(docRef, {
                 aulasConcluidasIds: novasConcluidasIds,
                 aulasConcluidas,
-                progressoCurso
+                progressoCurso,
             });
             return {
                 sucesso: true,
                 progressoCurso,
                 aulasConcluidas,
-                totalAulas
+                totalAulas,
             };
         });
+        try {
+            const tokenSnap = await this.firestore
+                .collection('UserNotificationTokens')
+                .doc(userUid)
+                .get();
+            const token = tokenSnap.data()?.token;
+            if (token) {
+                await this.notificaçãoService.sendToToken(token, {
+                    title: 'Aula concluída',
+                    body: 'Você concluiu uma aula do curso.',
+                    data: { courseId, aulaId },
+                });
+            }
+        }
+        catch (e) {
+            this.logger.warn('Falha ao enviar notificação de aula concluída', e);
+        }
+        return result;
     }
     async deleteAula(instrutorUId, courseId, aulaId, body) {
         if (!aulaId || typeof aulaId !== "string") {
@@ -394,7 +432,7 @@ let CoursesService = CoursesService_1 = class CoursesService {
     async deleteAtividade(instrutorUId, courseId, aulaId, atividadeId) {
         const courseRef = this.firestore.collection(this.cursosCollection).doc(courseId);
         const courseDoc = await courseRef.get();
-        if (!courseDoc.exists || courseDoc.data()?.ownerUid == instrutorUId) {
+        if (!courseDoc.exists || courseDoc.data()?.ownerUid !== instrutorUId) {
             throw new common_1.NotAcceptableException('Curso não encontrado para este instrutor');
         }
         const aulasRef = courseRef.collection(this.aulasSubCollection).doc(aulaId);
@@ -402,12 +440,12 @@ let CoursesService = CoursesService_1 = class CoursesService {
         if (!aulaDoc.exists) {
             throw new common_1.NotAcceptableException('Aula não encontrada');
         }
-        const docRef = courseRef.collection(this.aulasSubCollection).doc(aulaId);
-        const snap = await docRef.get();
+        const atividadeRef = aulasRef.collection(this.atividadeSubCollection).doc(atividadeId);
+        const snap = await atividadeRef.get();
         if (!snap.exists) {
             throw new common_1.NotAcceptableException('Atividade não encotrada');
         }
-        await docRef.delete();
+        await atividadeRef.delete();
         return { sucesso: 'Atividade deletada' };
     }
     async getAtividadesDaAula(userUid, courseId, aulaId) {
@@ -515,6 +553,20 @@ let CoursesService = CoursesService_1 = class CoursesService {
             notaAtividades: novaNotaAtividades,
             notaFinalCurso,
         }, { merge: true });
+        try {
+            const tokenSnap = await this.firestore.collection('UserNotificationTokens').doc(userUid).get();
+            const token = tokenSnap.data()?.token;
+            if (token) {
+                await this.notificaçãoService.sendToToken(token, {
+                    title: 'Atividade respondida',
+                    body: `Sua atividade foi registrada e a nota foi atualizada`,
+                    data: { courseId, aulaId, atividadeId },
+                });
+            }
+        }
+        catch (e) {
+            this.logger.warn('Falha ao enviar notificação de atividade', e);
+        }
         return { id: respRef.id, ...payload };
     }
     async createProva(instrutorUid, courseId, data) {
@@ -676,6 +728,20 @@ let CoursesService = CoursesService_1 = class CoursesService {
             notaProvas: novaNotaProvas,
             notaFinalCurso,
         }, { merge: true });
+        try {
+            const tokenSnap = await this.firestore.collection('UserNotificationTokens').doc(userUid).get();
+            const token = tokenSnap.data()?.token;
+            if (token) {
+                await this.notificaçãoService.sendToToken(token, {
+                    title: 'Prova respondida',
+                    body: `Sua nota da prova foi resgitrada: ${notaObtida}/${pontuaçãoMaxima}`,
+                    data: { courseId, provaId },
+                });
+            }
+        }
+        catch (e) {
+            this.logger.warn('Falha ao enviar notificação de prova', e);
+        }
         return { id: docRef.id, ...payload };
     }
     async getProvaComGabarito(instrutorUid, courseId, provaId) {
@@ -778,7 +844,7 @@ let CoursesService = CoursesService_1 = class CoursesService {
                 notaAtividades: data.notaAtividades ?? 0,
                 notaProvas: data.notaProvas ?? 0,
                 notaFinalCurso: data.notaFinalCurso ?? null,
-                createdAt: data.createdAt && typeof data.createdAt.todate === 'function' ?
+                createdAt: data.createdAt && typeof data.createdAt.toDate === 'function' ?
                     data.createdAt.toDate().toISOString() : null,
             };
         });
@@ -833,7 +899,7 @@ let CoursesService = CoursesService_1 = class CoursesService {
                 notaObtida: d.notaObtida ?? 0,
                 pesoNaNota: d.pesoNaNota ?? 0,
                 respondidaEm: d.respondidasEm && typeof d.respondidaEm.toDate === 'function' ?
-                    d.respondidasEm.toDate().toISOString() : null,
+                    d.respondidaEm.toDate().toISOString() : null,
             };
         });
         const resProvasSnap = await this.firestore.collection(this.respostasProvasCollection).where('userUid', '==', userUid).
@@ -846,7 +912,7 @@ let CoursesService = CoursesService_1 = class CoursesService {
                 notaObtida: d.notaObtida ?? 0,
                 pontuaçãoMaxima: d.pontuaçãoMaxima ?? 0,
                 respondidaEm: d.respondidasEm && typeof d.respondidasEm.toDate === 'function' ?
-                    d.respondidasEm.toDate().toISOString() : null,
+                    d.respondidaEm.toDate().toISOString() : null,
                 detalhes: d.detalhes ?? [],
             };
         });
@@ -872,6 +938,7 @@ let CoursesService = CoursesService_1 = class CoursesService {
 exports.CoursesService = CoursesService;
 exports.CoursesService = CoursesService = CoursesService_1 = __decorate([
     (0, common_1.Injectable)(),
-    __metadata("design:paramtypes", [firebase_admin_service_1.FirebaseAdminService])
+    __metadata("design:paramtypes", [firebase_admin_service_1.FirebaseAdminService,
+        notifica_ao_service_1.NotificaçãoService])
 ], CoursesService);
 //# sourceMappingURL=courses.service.js.map
