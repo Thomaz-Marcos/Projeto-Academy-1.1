@@ -139,6 +139,17 @@ let CoursesController = class CoursesController {
         const user = req.user;
         return this.coursesService.getBoletimDoAluno(user.uid);
     }
+    async getRankingCurso(req, courseId) {
+        const user = req.user;
+        return this.coursesService.getRankingDoCurso(user.uid, courseId);
+    }
+    async getBoletimDetalhadoAlunoCurso(req, courseId, userId) {
+        const user = req.user;
+        if (user.role === 'Estudante' && user.uid !== userId) {
+            throw new common_1.NotAcceptableException('Você só pode ver o seu próprio boletim');
+        }
+        return this.coursesService.getBoletimDetalhadoAlunoCurso(userId, courseId);
+    }
 };
 exports.CoursesController = CoursesController;
 __decorate([
@@ -402,6 +413,25 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", Promise)
 ], CoursesController.prototype, "getMeuBoletim", null);
+__decorate([
+    (0, common_1.Get)(':courseId/relatorios/ranking'),
+    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "getRankingCurso", null);
+__decorate([
+    (0, common_1.Get)(':courseId/alunos/:userId/boletim'),
+    (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __param(2, (0, common_1.Param)('userId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "getBoletimDetalhadoAlunoCurso", null);
 exports.CoursesController = CoursesController = __decorate([
     (0, common_1.UseGuards)(firestore_auth_guard_1.FirebaseAuthGuard, roles_guard_1.RolesGuard),
     (0, common_1.Controller)('cursos'),

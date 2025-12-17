@@ -94,6 +94,36 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
   - O estudante só pode responder à prova depois de concluir todas as aulas do curso; um guarda dedicado valida se aulasConcluidas >= totalAulasna matrícula antes de permitir o envio das respostas.​
   - Opcionalmente, o instrutor controla a disponibilidade da prova por dataInicio, dataFime/ou flag liberada; um segundo guarda bloqueia o acesso fora da janela configurada ou enquanto a prova não estiver liberada.​
 
+  ### Relatórios e Boletins
+
+- **Boletim geral do aluno**
+  - `GET /cursos/Meus/boletim`
+  - Retorna, para o usuário autenticado, a lista de cursos em que está matriculado, incluindo:
+    - progressoCurso
+    - notaAtividades
+    - notaProvas
+    - notaFinalCurso
+    - data de matrícula
+
+- **Boletim detalhado por curso**
+  - `GET /cursos/:courseId/alunos/:userId/boletim`
+  - Traz o histórico completo de desempenho de um aluno em um curso específico:
+    - dados da matrícula (progresso, notas agregadas)
+    - lista de respostas de atividades com nota por atividade
+    - lista de respostas de provas com nota por prova e detalhes por questão
+  - Regras de acesso:
+    - Estudante só pode ver o próprio boletim (`userId` igual ao seu `uid`)
+    - Instrutor/ADMIN podem consultar qualquer aluno do curso
+
+- **Ranking de alunos por curso**
+  - `GET /cursos/:courseId/relatorios/ranking`
+  - Gera um ranking dos alunos matriculados no curso, ordenado por `notaFinalCurso`, incluindo:
+    - posição no ranking
+    - nome do aluno
+    - progressoCurso
+    - notaAtividades, notaProvas e notaFinalCurso
+  - Acesso restrito a Instrutor/ADMIN donos do curso
+
 ---
 
 ## Próximos Passos
@@ -103,5 +133,8 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
 - Fazer que os estudantes posso realizar a prova, mas so depois de termiar as aulas e o instrutor libera 
 - Fazer as notas dos alunos(Depois de realizar as ativididas e provas)
 - Integração completa com o frontend Evereste Academy (Angular).
+<<<<<<< HEAD
 - Expor endpoints de relatórios e boletins mais detalhados (histórico de notas por curso, ranking, etc.).
-
+- Notificações em tempo real via Firebase Cloud Messaging: alertas de prova liberada, aula concluída, nova nota disponível ou matrícula aprovada (para Estudante/Instrutor).
+-Certificados automáticos : gerar PDF (pdf-lib) ao atingir progressoCurso 100%, salvando em Cloud Storage e registrando a matrícula com endpoint GET /cursos/:courseId/certificado.
+-Analise avançada para o ADM: Onde ira ver a visão geral do curso

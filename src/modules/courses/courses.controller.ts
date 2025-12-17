@@ -9,6 +9,7 @@ import {
   Param,
   Delete,
   Logger,
+  NotAcceptableException,
 } from '@nestjs/common';
 import { CoursesService } from './courses.service';
 import { FirebaseAuthGuard } from '../auth/firestore-auth.guard';
@@ -316,6 +317,34 @@ async deletaProva(
 async getMeuBoletim(@Req() req: AuthRequest){
   const user = req.user;
   return this.coursesService.getBoletimDoAluno(user.uid)
+}
+
+// Ranking do curso (instrutor/admin)
+@Get(':courseId/relatorios/ranking')
+@roles('Instrutor','ADMIN')
+async getRankingCurso(@Req() req: AuthRequest,@Param('courseId') courseId:string,){
+  const user = req.user;
+  return this.coursesService.getRankingDoCurso(user.uid,courseId);
+}
+
+// Boletim detalhado de um aluno em um curso
+// - Estudante vê o próprio
+// - Instrutor/Admin pode ver de qualquer aluno (userId em param)
+@Get(':courseId/alunos/:userId/boletim')
+@roles('Estudante', 'Instrutor', 'ADMIN')
+async getBoletimDetalhadoAlunoCurso(
+  @Req() req: AuthRequest,
+  @Param('courseId') courseId: string,
+  @Param('userId') userId: string,
+) {
+  const user = req.user;
+
+  // se for estudante, só pode ver o próprio boletim
+  if (user.role === 'Estudante' && user.uid !== userId) {
+    throw new NotAcceptableException('Você só pode ver o seu próprio boletim');
+  }
+
+  return this.coursesService.getBoletimDetalhadoAlunoCurso(userId, courseId);
 }
 
 

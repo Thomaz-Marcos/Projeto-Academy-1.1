@@ -143,5 +143,47 @@ export declare class CoursesController {
         notaFinalCurso: any;
         createdAt: any;
     }[]>;
+    getRankingCurso(req: AuthRequest, courseId: string): Promise<{
+        matriculasId: string;
+        userUid: any;
+        nome: string | undefined;
+        progressoCurso: any;
+        notaAtividades: any;
+        notaProva: any;
+        notaFinalCurso: any;
+        createdAt: any;
+        posição: number;
+    }[]>;
+    getBoletimDetalhadoAlunoCurso(req: AuthRequest, courseId: string, userId: string): Promise<{
+        matriculas: {
+            id: string;
+            courseId: string;
+            userUid: string;
+            progressoCurso: any;
+            totalAulas: any;
+            aulasConcluidas: any;
+            notaAtividades: any;
+            notaProva: any;
+            notaFinalCurso: any;
+            createdAt: any;
+        };
+        atividades: {
+            id: any;
+            atividadeId: any;
+            respostaAluno: any;
+            correta: any;
+            notaObtida: any;
+            pesoNaNota: any;
+            respondidaEm: any;
+        }[];
+        provas: {
+            id: string;
+            provaId: any;
+            notaObtida: any;
+            pontuaçãoMaxima: any;
+            respondidaEm: any;
+            detalhes: any;
+        }[];
+    }>;
 }
 export {};

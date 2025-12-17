@@ -783,6 +783,91 @@ let CoursesService = CoursesService_1 = class CoursesService {
             };
         });
     }
+    async getRankingDoCurso(instrutorUid, courseId) {
+        const courseDoc = await this.firestore.collection(this.cursosCollection).doc(courseId).get();
+        if (!courseDoc.exists || courseDoc.data()?.ownerUid !== instrutorUid) {
+            throw new common_1.NotAcceptableException('Curso não encontrado para este instrutor');
+        }
+        const snap = await this.firestore.collection(this.matriculasCollection).where('courseId', '==', courseId).get();
+        if (snap.empty)
+            return [];
+        const alunos = await Promise.all(snap.docs.map(async (doc) => {
+            const data = doc.data();
+            const userUid = data.userUid;
+            const user = await this.firebaseAdminService.getUserByUid(userUid);
+            return {
+                matriculasId: doc.id,
+                userUid,
+                nome: user.displayName ?? user.email,
+                progressoCurso: data.progressoCurso ?? 0,
+                notaAtividades: data.notaAtividades ?? 0,
+                notaProva: data.notaProva ?? 0,
+                notaFinalCurso: data.notaFinalCurso ?? 0,
+                createdAt: data.createdAt && typeof data.createdAt.toDate === 'function' ?
+                    data.createdAt.toDate().toISOString() : null,
+            };
+        }));
+        alunos.sort((a, b) => (b.notaFinalCurso || 0) - (a.notaFinalCurso || 0));
+        return alunos.map((a, index) => ({
+            posição: index + 1,
+            ...a,
+        }));
+    }
+    async getBoletimDetalhadoAlunoCurso(userUid, courseId) {
+        const matriculasSnap = await this.firestore.collection(this.matriculasCollection).where('userUid', '==', userUid).
+            where('courseId', '==', courseId).limit(1).get();
+        if (matriculasSnap.empty) {
+            throw new common_1.NotAcceptableException('Você não está matriculado neste curso.');
+        }
+        const matriculasDoc = matriculasSnap.docs[0];
+        const mData = matriculasDoc.data();
+        const respAtivSnap = await this.firestore.collection(this.respostasAtividadesCollection).where('userUid', '==', userUid).
+            where('courseId', '==', courseId).get();
+        const atividades = respAtivSnap.docs.map((doc) => {
+            const d = doc.data();
+            return {
+                id: d.aulaId,
+                atividadeId: d.atividadeId,
+                respostaAluno: d.respostaAluno,
+                correta: d.correta,
+                notaObtida: d.notaObtida ?? 0,
+                pesoNaNota: d.pesoNaNota ?? 0,
+                respondidaEm: d.respondidasEm && typeof d.respondidaEm.toDate === 'function' ?
+                    d.respondidasEm.toDate().toISOString() : null,
+            };
+        });
+        const resProvasSnap = await this.firestore.collection(this.respostasProvasCollection).where('userUid', '==', userUid).
+            where('courseId', '==', courseId).get();
+        const provas = resProvasSnap.docs.map((doc) => {
+            const d = doc.data();
+            return {
+                id: doc.id,
+                provaId: d.provaId,
+                notaObtida: d.notaObtida ?? 0,
+                pontuaçãoMaxima: d.pontuaçãoMaxima ?? 0,
+                respondidaEm: d.respondidasEm && typeof d.respondidasEm.toDate === 'function' ?
+                    d.respondidasEm.toDate().toISOString() : null,
+                detalhes: d.detalhes ?? [],
+            };
+        });
+        return {
+            matriculas: {
+                id: matriculasDoc.id,
+                courseId,
+                userUid,
+                progressoCurso: mData.progressoCurso ?? 0,
+                totalAulas: mData.totalAulas ?? 0,
+                aulasConcluidas: mData.aulasConcluidas ?? 0,
+                notaAtividades: mData.notaAtividades ?? 0,
+                notaProva: mData.notaProva ?? 0,
+                notaFinalCurso: mData.notaFinalCurso ?? 0,
+                createdAt: mData.createdAt && typeof mData.createdAt.toDate === 'function'
+                    ? mData.createdAt.toDate().toISOString() : null,
+            },
+            atividades,
+            provas,
+        };
+    }
 };
 exports.CoursesService = CoursesService;
 exports.CoursesService = CoursesService = CoursesService_1 = __decorate([
