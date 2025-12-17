@@ -14,17 +14,20 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AdminController = void 0;
 const common_1 = require("@nestjs/common");
-const firestore_auth_guard_1 = require("./firestore-auth.guard");
-const roles_decorator_1 = require("./roles.decorator");
+const firestore_auth_guard_1 = require("../auth/firestore-auth.guard");
+const roles_decorator_1 = require("../auth/roles.decorator");
 const firebase_admin_service_1 = require("../firebase-admin/firebase-admin.service");
-const roles_guard_1 = require("./roles.guard");
+const roles_guard_1 = require("../auth/roles.guard");
 const courses_service_1 = require("./../courses/courses.service");
+const admin_service_1 = require("./admin.service");
 let AdminController = class AdminController {
     firebaseAdmin;
     coursesService;
-    constructor(firebaseAdmin, coursesService) {
+    adminService;
+    constructor(firebaseAdmin, coursesService, adminService) {
         this.firebaseAdmin = firebaseAdmin;
         this.coursesService = coursesService;
+        this.adminService = adminService;
     }
     async bootstrapAdmin(uid) {
         await this.firebaseAdmin.setUserRole(uid, 'ADMIN');
@@ -49,6 +52,9 @@ let AdminController = class AdminController {
     async mudarInstrutor(courseId, novoInstrutorUid) {
         const curso = await this.coursesService.forceChangeOwner(courseId, novoInstrutorUid);
         return { success: true, curso };
+    }
+    async getDashboard() {
+        return this.adminService.getDashboard();
     }
 };
 exports.AdminController = AdminController;
@@ -101,9 +107,17 @@ __decorate([
     __metadata("design:paramtypes", [String, String]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "mudarInstrutor", null);
+__decorate([
+    (0, common_1.Get)('dashboard'),
+    (0, roles_decorator_1.roles)('ADMIN'),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "getDashboard", null);
 exports.AdminController = AdminController = __decorate([
     (0, common_1.UseGuards)(firestore_auth_guard_1.FirebaseAuthGuard, roles_guard_1.RolesGuard),
     (0, common_1.Controller)('admin'),
-    __metadata("design:paramtypes", [firebase_admin_service_1.FirebaseAdminService, courses_service_1.CoursesService])
+    __metadata("design:paramtypes", [firebase_admin_service_1.FirebaseAdminService, courses_service_1.CoursesService,
+        admin_service_1.AdminService])
 ], AdminController);
 //# sourceMappingURL=admin.controller.js.map

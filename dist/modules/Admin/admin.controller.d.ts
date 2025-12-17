@@ -1,9 +1,11 @@
 import { FirebaseAdminService } from '../firebase-admin/firebase-admin.service';
 import { CoursesService } from './../courses/courses.service';
+import { AdminService } from './admin.service';
 export declare class AdminController {
     private readonly firebaseAdmin;
     private readonly coursesService;
-    constructor(firebaseAdmin: FirebaseAdminService, coursesService: CoursesService);
+    private readonly adminService;
+    constructor(firebaseAdmin: FirebaseAdminService, coursesService: CoursesService, adminService: AdminService);
     bootstrapAdmin(uid: string): Promise<{
         success: boolean;
         uid: string;
@@ -37,5 +39,11 @@ export declare class AdminController {
     mudarInstrutor(courseId: string, novoInstrutorUid: string): Promise<{
         success: boolean;
         curso: any;
+    }>;
+    getDashboard(): Promise<{
+        totalMatriculas: any;
+        cursosPopulares: any;
+        retencaoMedia: number;
+        timestamp: string;
     }>;
 }

@@ -11,7 +11,6 @@ const common_1 = require("@nestjs/common");
 const auth_controller_1 = require("./auth.controller");
 const auth_service_1 = require("./auth.service");
 const firebase_admin_service_1 = require("../firebase-admin/firebase-admin.service");
-const admin_controller_1 = require("./admin.controller");
 const roles_guard_1 = require("./roles.guard");
 const firebase_admin_module_1 = require("../firebase-admin/firebase-admin.module");
 const courses_module_1 = require("../courses/courses.module");
@@ -21,7 +20,7 @@ exports.AuthModule = AuthModule;
 exports.AuthModule = AuthModule = __decorate([
     (0, common_1.Module)({
         imports: [firebase_admin_module_1.FirebaseAdminModule, (0, common_1.forwardRef)(() => courses_module_1.CoursesModule)],
-        controllers: [auth_controller_1.AuthController, admin_controller_1.AdminController],
+        controllers: [auth_controller_1.AuthController],
         providers: [auth_service_1.AuthService, firebase_admin_service_1.FirebaseAdminService, roles_guard_1.RolesGuard],
         exports: [auth_service_1.AuthService, firebase_admin_service_1.FirebaseAdminService, roles_guard_1.RolesGuard],
     })

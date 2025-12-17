@@ -124,6 +124,17 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
     - notaAtividades, notaProvas e notaFinalCurso
   - Acesso restrito a Instrutor/ADMIN donos do curso
 
+   **Dashboard ADMIN** 
+   Endpoint GET /admin/dashboard, protegido por FirebaseAuthGuarde @roles('ADMIN'), que consolida informações globais da plataforma para o administrador.​
+   Usa consultas de agregação do Cloud Firestore ( count()e orderBy) para calcular:
+   totalMatriculasa partir da coleção Matriculas.​
+   cursosPopulares: top 5 cursos publicados, ordenados por matriculasCount, incluindo título, total de aulas e número de matrículas.​
+   retencaoMedia: porcentagem de matrículas com progressoCurso >= 50, representando quantos alunos permaneceram engajados até pelo menos metade do curso.​
+
+
+  **Melhorias** 
+  - Notificações em tempo real via Firebase Cloud Messaging já foram adicionadas provas, enviando alertas para liberada, aula concluída, nova nota ou matrícula aprovada — integrando diretamente nos serviços de cursos para Estudante/Instrutor.
+
 ---
 
 ## Próximos Passos
@@ -133,8 +144,7 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
 - Fazer que os estudantes posso realizar a prova, mas so depois de termiar as aulas e o instrutor libera 
 - Fazer as notas dos alunos(Depois de realizar as ativididas e provas)
 - Integração completa com o frontend Evereste Academy (Angular).
-<<<<<<< HEAD
 - Expor endpoints de relatórios e boletins mais detalhados (histórico de notas por curso, ranking, etc.).
 - Notificações em tempo real via Firebase Cloud Messaging: alertas de prova liberada, aula concluída, nova nota disponível ou matrícula aprovada (para Estudante/Instrutor).
 -Certificados automáticos : gerar PDF (pdf-lib) ao atingir progressoCurso 100%, salvando em Cloud Storage e registrando a matrícula com endpoint GET /cursos/:courseId/certificado.
--Analise avançada para o ADM: Onde ira ver a visão geral do curso
+

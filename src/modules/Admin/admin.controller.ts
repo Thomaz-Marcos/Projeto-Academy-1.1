@@ -5,17 +5,21 @@ import {
   Delete,
   Param,
   UseGuards,
+  Get,
 } from '@nestjs/common';
-import { FirebaseAuthGuard } from './firestore-auth.guard';
-import { roles } from './roles.decorator';
+import { FirebaseAuthGuard } from '../auth/firestore-auth.guard';
+import { roles } from '../auth/roles.decorator';
 import { FirebaseAdminService } from '../firebase-admin/firebase-admin.service';
-import { RolesGuard } from './roles.guard';
+import { RolesGuard } from '../auth/roles.guard';
 import { CoursesService } from './../courses/courses.service';
+import { AdminService } from './admin.service';
 
 @UseGuards(FirebaseAuthGuard, RolesGuard)
 @Controller('admin')
 export class AdminController {
-  constructor(private readonly firebaseAdmin: FirebaseAdminService , private readonly coursesService : CoursesService) {}
+  constructor(private readonly firebaseAdmin: FirebaseAdminService , private readonly coursesService : CoursesService,
+    private readonly adminService : AdminService,
+  ) {}
 
   // 1) BOOTSTRAP: cria o primeiro ADMIN (sem @roles) Deixa isso aqui ate terminar o desenvolmento e colocar o ADM Do academia Everst
   @Post('bootstrap-admin')
@@ -39,6 +43,7 @@ export class AdminController {
   }
 
   @Delete('users/:uid')
+  
   @roles('ADMIN')
   async deleteUser(@Param('uid') uid: string) {
     await this.firebaseAdmin.deleteUser(uid);
@@ -58,6 +63,12 @@ export class AdminController {
   async mudarInstrutor(@Param('id') courseId:string,@Body('novoInstrutorUid') novoInstrutorUid:string){
     const curso = await this.coursesService.forceChangeOwner(courseId,novoInstrutorUid);
     return {success: true,curso}
+  }
+
+  @Get('dashboard')
+  @roles('ADMIN')
+  async getDashboard(){
+    return this.adminService.getDashboard();
   }
 
 }

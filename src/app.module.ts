@@ -8,6 +8,8 @@ import { FirebaseAdminModule } from './modules/firebase-admin/firebase-admin.mod
 import { CoursesModule } from './modules/courses/courses.module';
 import { FirebaseAuthGuard } from './modules/auth/firestore-auth.guard';
 import { RolesGuard } from './modules/auth/roles.guard';
+import { AdminModule } from './modules/Admin/admin.module';
+
 
 @Module({
   imports: [
@@ -15,6 +17,7 @@ import { RolesGuard } from './modules/auth/roles.guard';
     StorageModule,
     FirebaseAdminModule,
     CoursesModule,
+    AdminModule,
   ],
   controllers: [AppController],
   providers: [
