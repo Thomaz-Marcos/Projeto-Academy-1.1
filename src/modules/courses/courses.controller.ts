@@ -73,26 +73,27 @@ export class CoursesController {
   }
 
   // So pode deleta curso: instrutor/Admin
-  @Delete(':idDoCurso')
+  @Delete(':id')
   @roles('Instrutor','ADMIN')
   async remove(@Req() req: AuthRequest, @Param('id') id: string){
     const user = req.user;
     return this.coursesService.deletaCourses(id ,user.uid,user.role)
   }
  // Para poder aquiva um curso:instrutor/Admin
-  @Patch(':idDoCurso/arquiva')
+  @Patch(':id/arquiva')
   @roles('Instrutor','ADMIN')
   async arquivaCourse(@Req() req:AuthRequest,@Param('id') id:string,){
     const user = req.user;
     return this.coursesService.arquivaCourses(id,user.uid,user.role);
   }
-  //Para poder reativa um curso:instrutor/Admin
-  @Patch('idDoCurso/reativar')
+  //Para poder aquiva um curso:instrutor/Admin
+  @Patch('id/reativar')
   @roles('Instrutor','ADMIN')
   async reativaCourse(@Req() req:AuthRequest,@Param('id') id:string,){
     const user = req.user;
     return this.coursesService.reativaCourse(id,user.uid,user.role);
   }
+
 
   // Para o estudante conseguir se matricular em um curso
 @Post(':id/matricular')
@@ -120,14 +121,33 @@ async matricular(@Req() req: AuthRequest, @Param('id') courseId: string) {
  }
 
 
- // Para remover um aluno do curso(Opicinal para o instrutor)
+ // Para arquiva um aluno do curso(Opicinal para o instrutor)
  @Delete(':id/alunos/:userId')
  @roles('Instrutor','ADMIN')
-   async RemoveAluno(@Req() req: AuthRequest, @Param('id') couseId: string ,
+   async arquivaAluno(@Req() req: AuthRequest, @Param('id') couseId: string ,
    @Param('userId') alunoUidParam: string,@Body('uid') alunoUidBody?:string){
     const user =   req.user;
-    const alunoUid= alunoUidBody || alunoUidParam
-    return this.coursesService.removerAlunoDoCurso(user.uid, couseId, alunoUid)
+    const alunoUid = alunoUidBody || alunoUidParam
+    return this.coursesService.arquivaAlunoDoCurso(user.uid, couseId, alunoUid)
+   }
+
+
+   // Para reativa um aluno do curso
+
+   @Patch(':id/alunos/:userId/reativar')
+   @roles('Instrutor','ADMIN')
+   async reativaAluno(@Req() req:AuthRequest,@Param('id') courseId,@Param('userId') alunoUid:string){
+    
+    const user = req.user;
+    return this.coursesService.reativaAlunoDoCurso(user.uid,courseId,alunoUid);
+
+   }
+
+   @Delete(':id/alunos/:userId/definitivo')
+   @roles( 'Instrutor','ADMIN')
+   async romoverAluno9(@Req() req:AuthRequest,@Param('id') courseId:string,@Param('userId') alunoUid:string){
+    const user = req.user;
+    return this.coursesService.deletaAlunoDoCurso(user.uid,courseId,alunoUid)
    }
 
 @Post(':id/aulas')
