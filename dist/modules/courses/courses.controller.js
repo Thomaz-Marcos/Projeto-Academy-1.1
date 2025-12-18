@@ -51,7 +51,15 @@ let CoursesController = class CoursesController {
     }
     async remove(req, id) {
         const user = req.user;
-        return this.coursesService.deleteCourses(id, user.uid, user.role);
+        return this.coursesService.deletaCourses(id, user.uid, user.role);
+    }
+    async arquivaCourse(req, id) {
+        const user = req.user;
+        return this.coursesService.arquivaCourses(id, user.uid, user.role);
+    }
+    async reativaCourse(req, id) {
+        const user = req.user;
+        return this.coursesService.reativaCourse(id, user.uid, user.role);
     }
     async matricular(req, courseId) {
         const user = req.user;
@@ -84,7 +92,7 @@ let CoursesController = class CoursesController {
     }
     async deleteAula(req, courseId, aulaId, body) {
         const user = req.user;
-        return this.coursesService.deleteAula(user.uid, courseId, aulaId, body);
+        return this.coursesService.deletaAula(user.uid, courseId, aulaId, body);
     }
     async createAtividade(req, courseId, aulaId, body) {
         const user = req.user;
@@ -187,7 +195,7 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], CoursesController.prototype, "update", null);
 __decorate([
-    (0, common_1.Delete)(':id'),
+    (0, common_1.Delete)(':idDoCurso'),
     (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
     __param(0, (0, common_1.Req)()),
     __param(1, (0, common_1.Param)('id')),
@@ -195,6 +203,24 @@ __decorate([
     __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", Promise)
 ], CoursesController.prototype, "remove", null);
+__decorate([
+    (0, common_1.Patch)(':idDoCurso/arquiva'),
+    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "arquivaCourse", null);
+__decorate([
+    (0, common_1.Patch)('idDoCurso/reativar'),
+    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "reativaCourse", null);
 __decorate([
     (0, common_1.Post)(':id/matricular'),
     (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),

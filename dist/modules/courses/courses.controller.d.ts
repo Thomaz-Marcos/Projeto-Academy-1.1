@@ -23,7 +23,13 @@ export declare class CoursesController {
     create(req: AuthRequest, body: createCoursesDto): Promise<any>;
     update(req: AuthRequest, id: string, body: UpdateCoursesDto): Promise<any>;
     remove(req: AuthRequest, id: string): Promise<{
-        success: boolean;
+        sucesso: string;
+    }>;
+    arquivaCourse(req: AuthRequest, id: string): Promise<{
+        sucesso: string;
+    }>;
+    reativaCourse(req: AuthRequest, id: string): Promise<{
+        sucesso: string;
     }>;
     matricular(req: AuthRequest, courseId: string): Promise<any>;
     getAulas(req: AuthRequest, courseId: string): Promise<{
@@ -39,7 +45,7 @@ export declare class CoursesController {
     }>;
     getAlunos(req: AuthRequest, courseId: string): Promise<any[]>;
     RemoveAluno(req: AuthRequest, couseId: string, alunoUidParam: string, alunoUidBody?: string): Promise<{
-        Sucesso: boolean;
+        sucesso: boolean;
     }>;
     createAula(req: AuthRequest, courseId: string, body: createAulasDto): Promise<any>;
     concluirAula(req: any, courseId: string, aulaId: string): Promise<any>;

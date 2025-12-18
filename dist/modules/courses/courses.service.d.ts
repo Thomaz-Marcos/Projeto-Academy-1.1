@@ -26,13 +26,19 @@ export declare class CoursesService {
     createCourses(ownerUid: string, data: createCoursesDto): Promise<any>;
     getCoursesByuser(userUid: string): Promise<any>;
     updateCourses(id: string, ownerUid: string, data: UpdateCoursesDto, role: Role): Promise<any>;
-    deleteCourses(id: string, ownerUid: string, role: Role): Promise<{
-        success: boolean;
+    arquivaCourses(id: string, ownerUid: string, role: Role): Promise<{
+        sucesso: string;
+    }>;
+    deletaCourses(id: string, ownerUid: string, role: Role): Promise<{
+        sucesso: string;
+    }>;
+    reativaCourse(id: string, ownerUid: string, role: Role): Promise<{
+        sucesso: string;
     }>;
     getAllPublished(): Promise<any>;
     getAlunosDoCurso(instrutorUId: string, courseId: string): Promise<any[]>;
     removerAlunoDoCurso(instrutorUId: string, courseId: string, alunoId: string): Promise<{
-        Sucesso: boolean;
+        sucesso: boolean;
     }>;
     forceChangeOwner(courseId: string, novoInstrutorUid: string): Promise<any>;
     matriculasUserCourse(userUid: string, courseId: string): Promise<any>;
@@ -50,7 +56,10 @@ export declare class CoursesService {
     createAulas(instrutorUid: string, courseId: string, data: createAulasDto): Promise<any>;
     updateAula(instrutorUId: string, courseId: string, aulaId: string, data: updateAulaDto): Promise<any>;
     concluirAula(userUid: string, courseId: string, aulaId: string): Promise<any>;
-    deleteAula(instrutorUId: string, courseId: string, aulaId: string, body: updateAulaDto): Promise<{
+    arquivaAula(instrutorUId: string, courseId: string, aulaId: string, body: updateAulaDto): Promise<{
+        sucesso: string;
+    }>;
+    deletaAula(instrutorUId: string, courseId: string, aulaId: string, body: updateAulaDto): Promise<{
         sucesso: string;
     }>;
     createAtividade(instrutorUId: string, courseId: string, aulaId: string, data: CreateAtividadeDto): Promise<any>;
@@ -76,6 +85,9 @@ export declare class CoursesService {
     }>;
     updateProva(instrutorUid: string, courseId: string, provaId: string, data: UpdateProvaDto): Promise<any>;
     deleteProva(instrutorUid: string, courseId: string, provaId: string): Promise<{
+        sucesso: string;
+    }>;
+    arquivaProva(instrutorUid: string, courseId: string, provaId: string): Promise<{
         sucesso: string;
     }>;
     getBoletimDoAluno(userUid: string): Promise<any>;
