@@ -44,7 +44,13 @@ export declare class CoursesController {
         aulas: any;
     }>;
     getAlunos(req: AuthRequest, courseId: string): Promise<any[]>;
-    RemoveAluno(req: AuthRequest, couseId: string, alunoUidParam: string, alunoUidBody?: string): Promise<{
+    arquivaAluno(req: AuthRequest, courseId: string, alunoUidParam: string, alunoUidBody?: string): Promise<{
+        sucesso: boolean;
+    }>;
+    reativaAluno(req: AuthRequest, courseId: any, alunoUid: string): Promise<{
+        sucesso: boolean;
+    }>;
+    romoverAluno(req: AuthRequest, courseId: string, alunoUid: string): Promise<{
         sucesso: boolean;
     }>;
     createAula(req: AuthRequest, courseId: string, body: createAulasDto): Promise<any>;
@@ -56,6 +62,12 @@ export declare class CoursesController {
     createAtividade(req: AuthRequest, courseId: string, aulaId: string, body: CreateAtividadeDto): Promise<any>;
     updateAtividade(req: AuthRequest, courseId: string, aulaId: string, atividadeId: string, body: UpdateAtividadeDto): Promise<any>;
     deleleAtividade(req: AuthRequest, courseId: string, aulaId: string, atividadeId: string): Promise<{
+        sucesso: string;
+    }>;
+    arquivaAtividade(req: AuthRequest, courseId: string, aulaId: string, atividadeId: string): Promise<{
+        sucesso: string;
+    }>;
+    reativaAtividade(req: AuthRequest, courseId: string, aulaId: string, atividadeId: string): Promise<{
         sucesso: string;
     }>;
     getAtividade(req: AuthRequest, courseId: string, aulaId: string): Promise<{

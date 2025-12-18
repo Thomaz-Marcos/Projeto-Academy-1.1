@@ -73,10 +73,18 @@ let CoursesController = class CoursesController {
         const user = req.user;
         return this.coursesService.getAlunosDoCurso(user.uid, courseId);
     }
-    async RemoveAluno(req, couseId, alunoUidParam, alunoUidBody) {
+    async arquivaAluno(req, courseId, alunoUidParam, alunoUidBody) {
         const user = req.user;
         const alunoUid = alunoUidBody || alunoUidParam;
-        return this.coursesService.removerAlunoDoCurso(user.uid, couseId, alunoUid);
+        return this.coursesService.arquivaAlunoDoCurso(user.uid, courseId, alunoUid);
+    }
+    async reativaAluno(req, courseId, alunoUid) {
+        const user = req.user;
+        return this.coursesService.reativaAlunoDoCurso(user.uid, courseId, alunoUid);
+    }
+    async romoverAluno(req, courseId, alunoUid) {
+        const user = req.user;
+        return this.coursesService.deletaAlunoDoCurso(user.uid, courseId, alunoUid);
     }
     async createAula(req, courseId, body) {
         const user = req.user;
@@ -105,6 +113,14 @@ let CoursesController = class CoursesController {
     async deleleAtividade(req, courseId, aulaId, atividadeId) {
         const user = req.user;
         return this.coursesService.deleteAtividade(user.uid, courseId, aulaId, atividadeId);
+    }
+    async arquivaAtividade(req, courseId, aulaId, atividadeId) {
+        const user = req.user;
+        return this.coursesService.arquivaAtividade(user.uid, courseId, aulaId, atividadeId);
+    }
+    async reativaAtividade(req, courseId, aulaId, atividadeId) {
+        const user = req.user;
+        return this.coursesService.reativaAtividade(user.uid, courseId, aulaId, atividadeId);
     }
     async getAtividade(req, courseId, aulaId) {
         const user = req.user;
@@ -195,7 +211,7 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], CoursesController.prototype, "update", null);
 __decorate([
-    (0, common_1.Delete)(':idDoCurso'),
+    (0, common_1.Delete)(':id'),
     (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
     __param(0, (0, common_1.Req)()),
     __param(1, (0, common_1.Param)('id')),
@@ -204,7 +220,7 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], CoursesController.prototype, "remove", null);
 __decorate([
-    (0, common_1.Patch)(':idDoCurso/arquiva'),
+    (0, common_1.Patch)(':id/arquiva'),
     (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
     __param(0, (0, common_1.Req)()),
     __param(1, (0, common_1.Param)('id')),
@@ -213,7 +229,7 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], CoursesController.prototype, "arquivaCourse", null);
 __decorate([
-    (0, common_1.Patch)('idDoCurso/reativar'),
+    (0, common_1.Patch)(':id/reativar'),
     (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
     __param(0, (0, common_1.Req)()),
     __param(1, (0, common_1.Param)('id')),
@@ -258,7 +274,27 @@ __decorate([
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [Object, String, String, String]),
     __metadata("design:returntype", Promise)
-], CoursesController.prototype, "RemoveAluno", null);
+], CoursesController.prototype, "arquivaAluno", null);
+__decorate([
+    (0, common_1.Patch)(':id/alunos/:userId/reativar'),
+    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Param)('userId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object, String]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "reativaAluno", null);
+__decorate([
+    (0, common_1.Delete)(':id/alunos/:userId/definitivo'),
+    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('id')),
+    __param(2, (0, common_1.Param)('userId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "romoverAluno", null);
 __decorate([
     (0, common_1.Post)(':id/aulas'),
     (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
@@ -335,6 +371,28 @@ __decorate([
     __metadata("design:paramtypes", [Object, String, String, String]),
     __metadata("design:returntype", Promise)
 ], CoursesController.prototype, "deleleAtividade", null);
+__decorate([
+    (0, common_1.Patch)(':courseId/aulas/:aulaId/atividades/:atividadeId/arquiva'),
+    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __param(2, (0, common_1.Param)('aulaId')),
+    __param(3, (0, common_1.Param)('atividadeId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, String]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "arquivaAtividade", null);
+__decorate([
+    (0, common_1.Patch)(':courseId/aulas/:aulaId/atividades/:atividadeId/reativar'),
+    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __param(2, (0, common_1.Param)('aulaId')),
+    __param(3, (0, common_1.Param)('atividadeId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, String]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "reativaAtividade", null);
 __decorate([
     (0, common_1.Get)(':courseId/aulas/:aulaId/atividades'),
     (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),

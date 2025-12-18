@@ -336,7 +336,7 @@ async forceChangeOwner(courseId:string, novoInstrutorUid: string){
  }
 
 
-  // Faz a matricula na plataforma
+  // Faz a matricula em um curso
 async matriculasUserCourse(userUid: string, courseId: string) {
   // 1) evita matrícula duplicada
   const snap = await this.firestore
@@ -732,6 +732,75 @@ async updateAtividade(instrutorUId:string,courseId:string,aulaId:string,atividad
    return {id:updated.id,...updated.data()};
 }
 
+
+//Para arquiva uma ativade
+
+async arquivaAtividade(instrutorUid:string,courseId:string,aulaId:string,atividadeId:string){
+  const courseRef = this.firestore.collection(this.cursosCollection).doc(courseId);
+  const courseDoc = await courseRef.get();
+
+  if(!courseDoc.exists || courseDoc.data()?.ownerUid !== instrutorUid){
+    throw new NotAcceptableException('Curso não encontrado para este instrutor');
+  }
+
+  const aulasRef =  courseRef.collection(this.aulasSubCollection).doc(aulaId);
+  const  aulaDoc = await aulasRef.get();
+   
+   if(!aulaDoc.exists){
+    throw new NotAcceptableException('Aula não encontrada');
+   }
+
+   const  atividadesRef = aulasRef.collection(this.atividadeSubCollection).doc(atividadeId);
+   const snap = await atividadesRef.get();
+   if(!snap.exists){
+    throw new NotAcceptableException('Atividade não encontrada');
+   }
+
+   await atividadesRef.update({
+    deleted:true,
+    deletedAt: new Date(),
+   });
+
+   return { sucesso: 'Atividade arquivada'}
+}
+
+
+//Reativa uma atividade
+
+async reativaAtividade(instrutorUid:string,courseId:string,aulaId:string,atividadeId:string){
+  const courseRef = this.firestore.collection(this.cursosCollection).doc(courseId);
+  const courseDoc = await courseRef.get();
+
+  if(!courseDoc.exists || courseDoc.data()?.ownerUid !== instrutorUid){
+    throw new NotAcceptableException('Curso não encontrado para este instrutor');
+  }
+
+  const aulasRef =  courseRef.collection(this.aulasSubCollection).doc(aulaId);
+  const  aulaDoc = await aulasRef.get();
+   
+   if(!aulaDoc.exists){
+    throw new NotAcceptableException('Aula não encontrada');
+   }
+
+   const  atividadesRef = aulasRef.collection(this.atividadeSubCollection).doc(atividadeId);
+   const snap = await atividadesRef.get();
+   if(!snap.exists){
+    throw new NotAcceptableException('Atividade não encontrada');
+   }
+
+   const data = snap.data() as any;
+   if(!data.deleted){
+    throw new NotAcceptableException('Atividade não está arquivada');
+   }
+
+   await atividadesRef.update({
+    deleted:false,
+    deletedAt:null,
+    reactivatedAt:new Date(),
+   });
+   return { sucesso: 'Atividade reativada'};
+}
+
 // deleta uma atividade dentro da aula 
 
 async deleteAtividade(instrutorUId:string,courseId:string,aulaId:string,atividadeId:string,){
@@ -750,6 +819,12 @@ async deleteAtividade(instrutorUId:string,courseId:string,aulaId:string,atividad
  if(!snap.exists){
   throw new NotAcceptableException('Atividade não encotrada');
  }
+
+  const data = snap.data() as any;
+  if(!data.deleted){
+  throw new NotAcceptableException('Atividade precisar estar arquivada antes de ser deletada')
+}
+
 await atividadeRef.delete() // deleta a atividade dentro da aula
  return { sucesso: 'Atividade deletada'};
 }
@@ -788,7 +863,7 @@ await atividadeRef.delete() // deleta a atividade dentro da aula
   }
 
   const atividadesSnap = await aulaRef
-    .collection(this.atividadeSubCollection)
+    .collection(this.atividadeSubCollection).where('deleted','!=',true)
     .orderBy('ordem')
     .get();
 

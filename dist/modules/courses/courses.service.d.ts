@@ -37,7 +37,13 @@ export declare class CoursesService {
     }>;
     getAllPublished(): Promise<any>;
     getAlunosDoCurso(instrutorUId: string, courseId: string): Promise<any[]>;
-    removerAlunoDoCurso(instrutorUId: string, courseId: string, alunoId: string): Promise<{
+    arquivaAlunoDoCurso(instrutorUId: string, courseId: string, alunoId: string): Promise<{
+        sucesso: boolean;
+    }>;
+    deletaAlunoDoCurso(instrutorUid: string, courseId: string, alunoId: string): Promise<{
+        sucesso: boolean;
+    }>;
+    reativaAlunoDoCurso(instrutorUid: string, courseId: string, alunoId: string): Promise<{
         sucesso: boolean;
     }>;
     forceChangeOwner(courseId: string, novoInstrutorUid: string): Promise<any>;
@@ -64,6 +70,12 @@ export declare class CoursesService {
     }>;
     createAtividade(instrutorUId: string, courseId: string, aulaId: string, data: CreateAtividadeDto): Promise<any>;
     updateAtividade(instrutorUId: string, courseId: string, aulaId: string, atividadeId: string, data: UpdateAtividadeDto): Promise<any>;
+    arquivaAtividade(instrutorUid: string, courseId: string, aulaId: string, atividadeId: string): Promise<{
+        sucesso: string;
+    }>;
+    reativaAtividade(instrutorUid: string, courseId: string, aulaId: string, atividadeId: string): Promise<{
+        sucesso: string;
+    }>;
     deleteAtividade(instrutorUId: string, courseId: string, aulaId: string, atividadeId: string): Promise<{
         sucesso: string;
     }>;

@@ -52,6 +52,13 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
   - Contagem total de aulas do curso.
   - Progresso inicial zerado.
 
+  ### Soft delete de cursos
+
+- **Arquivar curso:** `PATCH /cursos/:id/arquivar`  
+- **Reativar curso:** `PATCH /cursos/:id/reativar`  
+- **Deletar curso definitivamente:** `DELETE /cursos/:id`
+
+
 ### Aulas
 
 - Criação, atualização e exclusão de aulas por curso.
@@ -59,6 +66,9 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
 - Endpoint para concluir aula:
   - Marca a aula como concluída na matrícula do aluno.
   - Recalcula automaticamente o progresso do curso em porcentagem.
+
+  **Arquivamento de aulas (exclusão suave)**
+  - As aulas podem ser arquivadas, deixando de aparecer para os alunos, e excluídas definitivamente apenas após o arquivamento.
 
 ### Atividades
 
@@ -73,6 +83,12 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
   - nota obtida por atividade
 - Atualização automática de `notaAtividades` e `notaFinalCurso` na matrícula.
 
+**Exclusão suave de atividades**
+
+- arquivaAtividade marque a atividade como arquivada ( deleted+ deletedAt).
+- reativaAtividade permite restaurar atividades arquivadas.
+- deleteAtividade remove definitivamente apenas atividades já arquivadas.
+
 ### Provas e Questões
 
 - Criação de provas dentro de um curso (`POST /cursos/:courseId/provas`).
@@ -81,7 +97,9 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
   - Tipo de questão (múltipla escolha, verdadeiro/falso, dissertativa)
   - Opções (quando aplicável)
   - `pontuacaoMaxima` e `pesoNaNota` definidos pelo instrutor
+
 - **Gabarito seguro:**
+
   - Dados exibidos ao aluno ficam em `Provas/{provaId}/Questoes`.
   - Gabarito (resposta correta, pontuação e peso) é salvo em `Provas/{provaId}/Gabaritos`, nunca exposto nas rotas públicas.
 - Endpoints:
@@ -91,12 +109,14 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
   - Atualização e exclusão de provas, incluindo remoção de questões, gabaritos e respostas associadas.
 
   **Bit de acesso á prova:** 
+
   - O estudante só pode responder à prova depois de concluir todas as aulas do curso; um guarda dedicado valida se aulasConcluidas >= totalAulasna matrícula antes de permitir o envio das respostas.​
   - Opcionalmente, o instrutor controla a disponibilidade da prova por dataInicio, dataFime/ou flag liberada; um segundo guarda bloqueia o acesso fora da janela configurada ou enquanto a prova não estiver liberada.​
 
   ### Relatórios e Boletins
 
 - **Boletim geral do aluno**
+
   - `GET /cursos/Meus/boletim`
   - Retorna, para o usuário autenticado, a lista de cursos em que está matriculado, incluindo:
     - progressoCurso
@@ -106,6 +126,7 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
     - data de matrícula
 
 - **Boletim detalhado por curso**
+
   - `GET /cursos/:courseId/alunos/:userId/boletim`
   - Traz o histórico completo de desempenho de um aluno em um curso específico:
     - dados da matrícula (progresso, notas agregadas)
@@ -116,6 +137,7 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
     - Instrutor/ADMIN podem consultar qualquer aluno do curso
 
 - **Ranking de alunos por curso**
+
   - `GET /cursos/:courseId/relatorios/ranking`
   - Gera um ranking dos alunos matriculados no curso, ordenado por `notaFinalCurso`, incluindo:
     - posição no ranking
@@ -124,22 +146,20 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
     - notaAtividades, notaProvas e notaFinalCurso
   - Acesso restrito a Instrutor/ADMIN donos do curso
 
-   **Dashboard ADMIN** 
-   -Endpoint GET /admin/dashboard, protegido por FirebaseAuthGuarde @roles('ADMIN'), que consolida informações globais da plataforma para o administrador.​
-   -Usa consultas de agregação do Cloud Firestore ( count()e orderBy) para calcular:
-   -totalMatriculasa partir da coleção Matriculas.​
-   -cursosPopulares: top 5 cursos publicados, ordenados por matriculasCount, incluindo título, total de aulas e número de matrículas.​
-   -retencaoMedia: porcentagem de matrículas com progressoCurso >= 50, representando quantos alunos permaneceram engajados até pelo menos metade do curso.​
+## Dashboard ADMIN
 
+- Endpoint GET `/admin/dashboard`, protegido por FirebaseAuthGuard e `@roles('ADMIN')`, que consolida informações globais da plataforma para o administrador.
+- Usa consultas de agregação do Cloud Firestore (`count()` e `orderBy`) para calcular:
+  - `totalMatriculas` a partir da coleção Matrículas.
+  - `cursosPopulares`: top 5 cursos publicados, ordenados por `matriculasCount`, incluindo título, total de aulas e número de matrículas.
+  - `retencaoMedia`: porcentagem de matrículas com `progressoCurso >= 50`, representando quantos alunos permaneceram engajados até pelo menos metade do curso.
 
-  **Melhorias** 
-  - Notificações em tempo real via Firebase Cloud Messaging já foram adicionadas provas, enviando alertas para liberada, aula concluída, nova nota ou matrícula aprovada — integrando diretamente nos serviços de cursos para Estudante/Instrutor.
+## Melhorias
 
----
+- Notificações em tempo real via Firebase Cloud Messaging já foram adicionadas para provas, envio de alertas para aula liberada, aula concluída, nova nota ou matrícula aprovada, integrado diretamente nos serviços de cursos para **Estudante**/**Instrutor**.
+
 
 ## Próximos Passos
-
-
 - Integrar totalmente com o frontend Evereste Academy (Angular).
 - Fazer que os estudantes posso realizar a prova, mas so depois de termiar as aulas e o instrutor libera 
 - Fazer as notas dos alunos(Depois de realizar as ativididas e provas)
@@ -148,5 +168,10 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
 - Notificações em tempo real via Firebase Cloud Messaging: alertas de prova liberada, aula concluída, nova nota disponível ou matrícula aprovada (para Estudante/Instrutor).
 -Certificados automáticos : gerar PDF (pdf-lib) ao atingir progressoCurso 100%, salvando em Cloud Storage e registrando a matrícula com endpoint GET /cursos/:courseId/certificado.
 -Certificados automáticos : gerar PDF (pdf-lib) ao atingir progressoCurso 100%, salvando em Cloud Storage e registrando a matrícula com endpoint GET /cursos/:courseId/certificado.(Vai precisar fazer  upgrade para plano Blaze )
+- Integração completa com o frontend Evereste Academy (Angular).
+- Certificados automáticos : gerar PDF (pdf-lib) ao atingir progressoCurso 100%, salvando em Cloud Storage e registrando a matrícula com endpoint GET /cursos/:courseId/     certificado.(Vai precisar fazer  upgrade para plano Blaze )
+- Soft delete para provas.
+- Criaçao de uma coleção para os aquivos arquivados.
+
 
 
