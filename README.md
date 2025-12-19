@@ -98,6 +98,11 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
   - Opções (quando aplicável)
   - `pontuacaoMaxima` e `pesoNaNota` definidos pelo instrutor
 
+   **soft delete em provas**
+   
+    - marca com deleted/deletedAt, lista ativas, arquivadas ou todas, permite arquivar/reativar, e só deixa deletar de vez se já estiver arquivada, bloqueando acesso de aluno a provas arquivadas.
+
+
 - **Gabarito seguro:**
 
   - Dados exibidos ao aluno ficam em `Provas/{provaId}/Questoes`.
@@ -170,8 +175,9 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
 -Certificados automáticos : gerar PDF (pdf-lib) ao atingir progressoCurso 100%, salvando em Cloud Storage e registrando a matrícula com endpoint GET /cursos/:courseId/certificado.(Vai precisar fazer  upgrade para plano Blaze )
 - Integração completa com o frontend Evereste Academy (Angular).
 - Certificados automáticos : gerar PDF (pdf-lib) ao atingir progressoCurso 100%, salvando em Cloud Storage e registrando a matrícula com endpoint GET /cursos/:courseId/     certificado.(Vai precisar fazer  upgrade para plano Blaze )
-- Soft delete para provas.
 - Criaçao de uma coleção para os aquivos arquivados.
+- Fazer coleçoes para curso espeficicos.
+
 
 
 
