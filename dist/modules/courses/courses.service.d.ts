@@ -91,15 +91,30 @@ export declare class CoursesService {
         questoes: any;
     }>;
     responderProva(userUid: string, courseId: string, provaId: string, data: ResponderProvaDto): Promise<any>;
+    getProvasDoCurso(instrutorUid: string, courseId: string): Promise<{
+        cursoId: string;
+        provas: any;
+    }>;
+    getProvasArquivadasDoCurso(instrutorUid: string, courseId: string): Promise<{
+        cursoId: string;
+        provas: any;
+    }>;
+    getTodasProvasDoCurso(instrutorUid: string, courseId: string): Promise<{
+        courseId: string;
+        provas: any;
+    }>;
     getProvaComGabarito(instrutorUid: string, courseId: string, provaId: string): Promise<{
         prova: any;
         questoes: any;
     }>;
     updateProva(instrutorUid: string, courseId: string, provaId: string, data: UpdateProvaDto): Promise<any>;
-    deleteProva(instrutorUid: string, courseId: string, provaId: string): Promise<{
+    arquivaProva(instrutorUid: string, courseId: string, provaId: string): Promise<{
         sucesso: string;
     }>;
-    arquivaProva(instrutorUid: string, courseId: string, provaId: string): Promise<{
+    reativaProva(instrutorUid: string, courseId: string, provaId: string): Promise<{
+        sucesso: string;
+    }>;
+    deleteProva(instrutorUid: string, courseId: string, provaId: string): Promise<{
         sucesso: string;
     }>;
     getBoletimDoAluno(userUid: string): Promise<any>;

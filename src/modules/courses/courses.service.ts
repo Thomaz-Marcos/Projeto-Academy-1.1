@@ -283,7 +283,6 @@ async deletaAlunoDoCurso(instrutorUid:string,courseId:string,alunoId:string){
   return { sucesso:true};
 }
 
-
 //Reativa um aluno
 
 async reativaAlunoDoCurso(instrutorUid:string,courseId:string,alunoId:string){
@@ -543,7 +542,6 @@ async updateAula(instrutorUId:string,courseId:string,aulaId:string,data:updateAu
 
 }
 
-
 // Marca uma aula como concluída e atualiza automaticamente o progressoCurso
 async concluirAula(userUid: string, courseId: string, aulaId: string) {
   if (!aulaId || typeof aulaId !== 'string') {
@@ -702,7 +700,6 @@ async createAtividade(instrutorUId:string,courseId:string,aulaId:string,data:Cre
     return { id:docRef.id,...snap.data()};
 }
 
-
   //atualizar atividade dentro de uma aula
 
 async updateAtividade(instrutorUId:string,courseId:string,aulaId:string,atividadeId:string,data:UpdateAtividadeDto){
@@ -731,7 +728,6 @@ async updateAtividade(instrutorUId:string,courseId:string,aulaId:string,atividad
    const updated = await docRef.get();
    return {id:updated.id,...updated.data()};
 }
-
 
 //Para arquiva uma ativade
 
@@ -763,7 +759,6 @@ async arquivaAtividade(instrutorUid:string,courseId:string,aulaId:string,ativida
 
    return { sucesso: 'Atividade arquivada'}
 }
-
 
 //Reativa uma atividade
 
@@ -1008,8 +1003,9 @@ async responderAtividade(
       throw new NotAcceptableException('Curos não encontrado para este isntrutor');
     }
     const provasRef = courseRef.collection(this.provasSubCollection);
-    const payload: any  = {...data,createdAt:new Date()};
-     Object.keys(payload).forEach((k)=> payload[k] === undefined && delete payload[k]);
+    const payload: any  = {...data,deleted:false,deletedAt:null,createdAt:new Date(),};
+     
+    Object.keys(payload).forEach((k)=> payload[k] === undefined && delete payload[k]);
 
      const docRef = await provasRef.add(payload);
      const snap = await docRef.get();
@@ -1099,7 +1095,7 @@ async getProvaParaAluno(userUid: string, courseId: string, provaId: string) {
   const provaData = provaDoc.data() as any;
 
   // Prova arquivada não pode ser acessada pelo aluno
-  if (provaData.arquivado === true) {
+  if (provaData.deleted) {
     throw new NotAcceptableException('Prova arquivada');
   }
 
@@ -1118,7 +1114,6 @@ async getProvaParaAluno(userUid: string, courseId: string, provaId: string) {
     questoes,
   };
 }
-
 
 // Metodo para o aluno pode responder a prova
 
@@ -1267,6 +1262,94 @@ try{
 return { id: docRef.id, ...payload };
 }
 
+
+
+// lista as provas ativas para o instrutor 
+
+async getProvasDoCurso(instrutorUid:string,courseId:string){
+  const courseRef = this.firestore.collection(this.cursosCollection).doc(courseId);
+  const courseDoc = await courseRef.get();
+  
+  if(!courseDoc.exists || courseDoc.data()?.ownerUid !== instrutorUid){
+    throw new NotAcceptableException('Curso não encontrado para este instrutor');
+  }
+
+  if(courseDoc.data()?.deleted){
+    throw new NotAcceptableException('Curso arquivado')
+  }
+
+  const provasSnap = await courseRef.collection(this.provasSubCollection).where('deleted','!=',true).
+  orderBy('createdAt','desc').get();
+
+  const  provas = provasSnap.docs.map(doc => ({
+    id: doc.id,
+    ...doc.data() as any
+  }));
+  return { cursoId: courseId, provas };
+}
+
+async getProvasArquivadasDoCurso(instrutorUid:string,courseId:string){
+  const courseRef = this.firestore.collection(this.cursosCollection).doc(courseId);
+  const courseDoc = await courseRef.get();
+  
+  if(!courseDoc.exists || courseDoc.data()?.ownerUid !== instrutorUid){
+    throw new NotAcceptableException('Curso não encontrado para este instrutor');
+  }
+
+  if(courseDoc.data()?.deleted){
+    throw new NotAcceptableException('Curso arquivado')
+  }
+
+  const provasSnap = await courseRef.collection(this.provasSubCollection).where('deleted','==',true).
+  orderBy('createdAt','desc').get();
+
+   const provas = provasSnap.docs.map((doc) => {
+    const data = doc.data() as any;
+    return {
+      id: doc.id,
+      ...data,
+      arquivadaEm: data.deletedAt?.toDate?.().toISOString?.() ?? null,
+    };
+  });
+  return { cursoId: courseId, provas };
+}
+
+
+// lista TODAS as provas (ativas + arquivadas) para o instrutor
+async getTodasProvasDoCurso(instrutorUid: string, courseId: string) {
+  const courseRef = this.firestore.collection(this.cursosCollection).doc(courseId);
+  const courseDoc = await courseRef.get();
+
+  if (!courseDoc.exists || courseDoc.data()?.ownerUid !== instrutorUid) {
+    throw new NotAcceptableException('Curso não encontrado para este instrutor');
+  }
+
+  if (courseDoc.data()?.deleted) {
+    throw new NotAcceptableException('Curso arquivado');
+  }
+
+  const provasSnap = await courseRef
+    .collection(this.provasSubCollection)
+    // sem where de deleted: pega todas
+    .orderBy('deleted', 'asc')     
+    .orderBy('createdAt', 'desc')  
+    .get();
+
+  const provas = provasSnap.docs.map((doc) => {
+    const data = doc.data() as any;
+    return {
+      id: doc.id,
+      ...data,
+      status: data.deleted ? 'Arquivada' : 'Ativa',
+      arquivadaEm: data.deletedAt?.toDate?.().toISOString?.() ?? null,
+    };
+  });
+
+  return { courseId, provas };
+}
+
+
+
 // Exibir a prova com o gabarito para o instrutor, tem que ser o dono do curso(Admin)
 async getProvaComGabarito(instrutorUid:string,courseId:string,provaId:string,){
 const courseRef = this.firestore.collection(this.cursosCollection).doc(courseId);
@@ -1324,6 +1407,65 @@ async updateProva(instrutorUid:string,courseId:string,provaId:string,data:Update
  return {id: updated.id,...updated.data()};
 }
 
+// Arquivar prova (soft delete)
+async arquivaProva(instrutorUid: string, courseId: string, provaId: string) {
+  const courseRef = this.firestore.collection(this.cursosCollection).doc(courseId);
+  const courseDoc = await courseRef.get();
+
+  if (!courseDoc.exists || courseDoc.data()?.ownerUid !== instrutorUid) {
+    throw new NotAcceptableException('Curso não encontrado para este instrutor');
+  }
+
+  const provaRef = courseRef.collection(this.provasSubCollection).doc(provaId);
+  const provaDoc = await provaRef.get();
+
+  if (!provaDoc.exists) {
+    throw new NotAcceptableException('Prova não encontrada');
+  }
+
+  const provaData = provaDoc.data() as any;
+  if (provaData.deleted) {
+    throw new NotAcceptableException('Prova já está arquivada');
+  }
+
+  await provaRef.update({
+    deleted: true,
+    deletedAt: new Date(),
+  });
+
+  return { sucesso: 'Prova arquivada' };
+}
+
+// Reativar prova arquivada
+async reativaProva(instrutorUid: string, courseId: string, provaId: string) {
+  const courseRef = this.firestore.collection(this.cursosCollection).doc(courseId);
+  const courseDoc = await courseRef.get();
+
+  if (!courseDoc.exists || courseDoc.data()?.ownerUid !== instrutorUid) {
+    throw new NotAcceptableException('Curso não encontrado para este instrutor');
+  }
+
+  const provaRef = courseRef.collection(this.provasSubCollection).doc(provaId);
+  const provaDoc = await provaRef.get();
+
+  if (!provaDoc.exists) {
+    throw new NotAcceptableException('Prova não encontrada');
+  }
+
+  const provaData = provaDoc.data() as any;
+  if (!provaData.deleted) {
+    throw new NotAcceptableException('Prova não está arquivada');
+  }
+
+  await provaRef.update({
+    deleted: false,
+    deletedAt: null,
+    reactivatedAt: new Date(),
+  });
+
+  return { sucesso: 'Prova reativada' };
+}
+
 // Meotodo para deleta a prova no curso (user a tecnica seft delete)
 async deleteProva(instrutorUid: string, courseId: string, provaId: string) {
   console.log('deleteProva =>', { instrutorUid, courseId, provaId });
@@ -1336,9 +1478,11 @@ async deleteProva(instrutorUid: string, courseId: string, provaId: string) {
 
   const provaRef = courseRef.collection(this.provasSubCollection).doc(provaId);
   const provaDoc = await provaRef.get();
-  if (!provaDoc.exists) {
-    throw new NotAcceptableException('Prova não encontrada');
+  const provaData = provaDoc.data() as any;
+  if (!provaData.deleted) {
+    throw new NotAcceptableException('A prova precisar estar arquivada antes de ser deletada');
   }
+
 
   // 1) apaga subcoleções (Questoes + Gabaritos)
   const deleteSubCollection = async (colName: string) => {
@@ -1370,30 +1514,6 @@ async deleteProva(instrutorUid: string, courseId: string, provaId: string) {
   await provaRef.delete();
 
   return { sucesso: 'prova deletada' };
-}
-
-
-async arquivaProva(instrutorUid:string,courseId:string,provaId:string){
-  const courseRef = this.firestore.collection(this.cursosCollection).doc(courseId);
-  const courseDoc = await courseRef.get();
-
-  if(!courseDoc.exists || courseDoc.data()?.ownerUid !== instrutorUid){
-    throw new NotAcceptableException('Curso não encontrado para este instrutor');
-  }
-
-  const provaRef = courseRef.collection(this.provasSubCollection).doc(provaId);
-  const provaDoc = await provaRef.get();
-
-  if(!provaDoc.exists){
-    throw new NotAcceptableException('Prova não encotrada');
-  }
-
-  await provaRef.update ({
-    arquivado :true,
-    arquivadAt: new Date(),
-  });
-
-  return  {sucesso : 'Prova arquivada'}
 }
 
 // Metodo para exibir o boletim do aluno 

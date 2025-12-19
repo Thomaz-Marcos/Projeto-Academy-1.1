@@ -154,7 +154,7 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
   - `cursosPopulares`: top 5 cursos publicados, ordenados por `matriculasCount`, incluindo título, total de aulas e número de matrículas.
   - `retencaoMedia`: porcentagem de matrículas com `progressoCurso >= 50`, representando quantos alunos permaneceram engajados até pelo menos metade do curso.
 
-## Melhorias
+## Melhorias 
 
 - Notificações em tempo real via Firebase Cloud Messaging já foram adicionadas para provas, envio de alertas para aula liberada, aula concluída, nova nota ou matrícula aprovada, integrado diretamente nos serviços de cursos para **Estudante**/**Instrutor**.
 

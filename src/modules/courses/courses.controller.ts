@@ -290,6 +290,32 @@ async createQuestaoProva(
   );
 }
 
+// instrutor ver as ativas 
+@Get(':courseId/provas')
+@roles('Instrutor','ADMIN')
+async getProvasdoCursos(
+  @Req() req:AuthRequest,@Param('courseId') courseId :string,
+){
+  const user = req.user;
+  return this.coursesService.getProvasDoCurso(user.uid,courseId);
+}
+// instrutor ver as arquivadas
+@Get(':courseId/provas/arquivadas')
+@roles('Instrutor','ADMIN')
+async getProvasArquivadasDoCurso(@Req() req:AuthRequest,@Param('courseId') courseId:string,){
+  const user = req.user;
+  return this.coursesService.getProvasArquivadasDoCurso(user.uid,courseId);
+
+}
+
+//instrutor ver todas 
+@Get(':courseId/provas/todas')
+@roles('Instrutor','ADMIN')
+async getTodasProvasDoCurso(@Req() req:AuthRequest,@Param('courseId') courseId:string,){
+  const user = req.user;
+  return this.coursesService.getTodasProvasDoCurso(user.uid,courseId);
+}
+
 // Aluno busca a prova para responder
 @Get(':courseId/provas/:provaId')
 @roles('Estudante', 'Instrutor','ADMIN')
@@ -358,6 +384,22 @@ async deletaProva(
 ) {
   const user = req.user;
   return this.coursesService.deleteProva(user.uid, courseId, provaId);
+}
+
+// Arquiva a prova
+@Patch(':courseId/provas/:provaId/arquivar')
+@roles('Instrutor','ADMIN')
+async arquivaProva(@Req() req:AuthRequest,@Param('courseId') courseId:string,@Param('provaId') provaId:string,){
+const user = req.user;
+return this.coursesService.arquivaProva(user.uid,courseId,provaId);
+}
+
+//reativar prova
+@Patch(':courseId/provas/:provaId/arquivar')
+@roles('Instrutor','ADMIN')
+async reativarProva(@Req() req:AuthRequest,@Param('courseId') courseId:string,@Param('provaId') provaId:string,){
+const user = req.user;
+return this.coursesService.reativaProva(user.uid,courseId,provaId);
 }
 
 @Get('Meus/boletim')

@@ -77,6 +77,18 @@ export declare class CoursesController {
     responderAtividade(req: AuthRequest, courseId: string, aulaId: string, atividadeId: string, body: ResponderAtividadeDto): Promise<any>;
     createProva(req: AuthRequest, courseId: string, body: CreateProvaDto): Promise<any>;
     createQuestaoProva(req: AuthRequest, courseId: string, provaId: string, body: CreateQuestaoProvaDto): Promise<any>;
+    getProvasdoCursos(req: AuthRequest, courseId: string): Promise<{
+        cursoId: string;
+        provas: any;
+    }>;
+    getProvasArquivadasDoCurso(req: AuthRequest, courseId: string): Promise<{
+        cursoId: string;
+        provas: any;
+    }>;
+    getTodasProvasDoCurso(req: AuthRequest, courseId: string): Promise<{
+        courseId: string;
+        provas: any;
+    }>;
     getProvaParaAluno(req: AuthRequest, courseId: string, provaId: string): Promise<{
         prova: any;
         questoes: any;
@@ -88,6 +100,12 @@ export declare class CoursesController {
     }>;
     updateProva(req: AuthRequest, courseId: string, provaId: string, body: UpdateProvaDto): Promise<any>;
     deletaProva(req: AuthRequest, courseId: string, provaId: string): Promise<{
+        sucesso: string;
+    }>;
+    arquivaProva(req: AuthRequest, courseId: string, provaId: string): Promise<{
+        sucesso: string;
+    }>;
+    reativarProva(req: AuthRequest, courseId: string, provaId: string): Promise<{
         sucesso: string;
     }>;
     getMeuBoletim(req: AuthRequest): Promise<any>;

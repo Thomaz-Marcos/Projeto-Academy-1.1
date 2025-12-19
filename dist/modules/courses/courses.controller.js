@@ -138,6 +138,18 @@ let CoursesController = class CoursesController {
         const user = req.user;
         return this.coursesService.CreateQuestaoProva(user.uid, courseId, provaId, body);
     }
+    async getProvasdoCursos(req, courseId) {
+        const user = req.user;
+        return this.coursesService.getProvasDoCurso(user.uid, courseId);
+    }
+    async getProvasArquivadasDoCurso(req, courseId) {
+        const user = req.user;
+        return this.coursesService.getProvasArquivadasDoCurso(user.uid, courseId);
+    }
+    async getTodasProvasDoCurso(req, courseId) {
+        const user = req.user;
+        return this.coursesService.getTodasProvasDoCurso(user.uid, courseId);
+    }
     async getProvaParaAluno(req, courseId, provaId) {
         const user = req.user;
         return this.coursesService.getProvaParaAluno(user.uid, courseId, provaId);
@@ -158,6 +170,14 @@ let CoursesController = class CoursesController {
     async deletaProva(req, courseId, provaId) {
         const user = req.user;
         return this.coursesService.deleteProva(user.uid, courseId, provaId);
+    }
+    async arquivaProva(req, courseId, provaId) {
+        const user = req.user;
+        return this.coursesService.arquivaProva(user.uid, courseId, provaId);
+    }
+    async reativarProva(req, courseId, provaId) {
+        const user = req.user;
+        return this.coursesService.reativaProva(user.uid, courseId, provaId);
     }
     async getMeuBoletim(req) {
         const user = req.user;
@@ -437,6 +457,33 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], CoursesController.prototype, "createQuestaoProva", null);
 __decorate([
+    (0, common_1.Get)(':courseId/provas'),
+    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "getProvasdoCursos", null);
+__decorate([
+    (0, common_1.Get)(':courseId/provas/arquivadas'),
+    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "getProvasArquivadasDoCurso", null);
+__decorate([
+    (0, common_1.Get)(':courseId/provas/todas'),
+    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "getTodasProvasDoCurso", null);
+__decorate([
     (0, common_1.Get)(':courseId/provas/:provaId'),
     (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
     __param(0, (0, common_1.Req)()),
@@ -489,6 +536,26 @@ __decorate([
     __metadata("design:paramtypes", [Object, String, String]),
     __metadata("design:returntype", Promise)
 ], CoursesController.prototype, "deletaProva", null);
+__decorate([
+    (0, common_1.Patch)(':courseId/provas/:provaId/arquivar'),
+    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __param(2, (0, common_1.Param)('provaId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "arquivaProva", null);
+__decorate([
+    (0, common_1.Patch)(':courseId/provas/:provaId/arquivar'),
+    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __param(2, (0, common_1.Param)('provaId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "reativarProva", null);
 __decorate([
     (0, common_1.Get)('Meus/boletim'),
     (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
