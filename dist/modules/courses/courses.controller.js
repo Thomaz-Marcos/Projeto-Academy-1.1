@@ -11,6 +11,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
+var CoursesController_1;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.CoursesController = void 0;
 const common_1 = require("@nestjs/common");
@@ -28,11 +29,12 @@ const prova_dto_1 = require("./dto/prova.dto");
 const responder_prova_dto_1 = require("./dto/responder-prova.dto");
 const Aulas_completas_guard_1 = require("./gurards/Aulas-completas.guard");
 const prova_liberada_guard_1 = require("./gurards/prova-liberada.guard");
-let CoursesController = class CoursesController {
+let CoursesController = CoursesController_1 = class CoursesController {
     coursesService;
     Logger;
     constructor(coursesService) {
         this.coursesService = coursesService;
+        this.Logger = new common_1.Logger(CoursesController_1.name);
     }
     getAvailableCourses() {
         return this.coursesService.getAllPublished();
@@ -547,7 +549,7 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], CoursesController.prototype, "arquivaProva", null);
 __decorate([
-    (0, common_1.Patch)(':courseId/provas/:provaId/arquivar'),
+    (0, common_1.Patch)(':courseId/provas/:provaId/reativar'),
     (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
     __param(0, (0, common_1.Req)()),
     __param(1, (0, common_1.Param)('courseId')),
@@ -583,7 +585,7 @@ __decorate([
     __metadata("design:paramtypes", [Object, String, String]),
     __metadata("design:returntype", Promise)
 ], CoursesController.prototype, "getBoletimDetalhadoAlunoCurso", null);
-exports.CoursesController = CoursesController = __decorate([
+exports.CoursesController = CoursesController = CoursesController_1 = __decorate([
     (0, common_1.UseGuards)(firestore_auth_guard_1.FirebaseAuthGuard, roles_guard_1.RolesGuard),
     (0, common_1.Controller)('cursos'),
     __metadata("design:paramtypes", [courses_service_1.CoursesService])

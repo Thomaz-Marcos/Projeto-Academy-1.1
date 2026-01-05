@@ -10,6 +10,7 @@ import {
   Delete,
   Logger,
   NotAcceptableException,
+  Query,
 } from '@nestjs/common';
 import { CoursesService } from './courses.service';
 import { FirebaseAuthGuard } from '../auth/firestore-auth.guard';
@@ -35,7 +36,9 @@ interface AuthRequest extends Request {
 @Controller('cursos')
 export class CoursesController {
   Logger: any;
-  constructor(private readonly coursesService: CoursesService) {}
+  constructor(private readonly coursesService: CoursesService) { this.Logger = new Logger
+    (CoursesController.name);
+  }
 
 @Get('Disponiveis')
 @roles('Estudante', 'Instrutor' ,'ADMIN')
@@ -79,14 +82,14 @@ export class CoursesController {
     const user = req.user;
     return this.coursesService.deletaCourses(id ,user.uid,user.role)
   }
- // Para aquiva um curso:instrutor/Admin
+ // Para arquiva um curso:instrutor/Admin
   @Patch(':id/arquiva')
   @roles('Instrutor','ADMIN')
-  async arquivaCourse(@Req() req:AuthRequest,@Param('id') id:string,){
+  async arquivaCourse(@Req() req:AuthRequest,@Param('id') id:string){
     const user = req.user;
     return this.coursesService.arquivaCourses(id,user.uid,user.role);
   }
-  //Para aquiva um curso:instrutor/Admin
+  //Para reativar um curso:instrutor/Admin
   @Patch(':id/reativar')
   @roles('Instrutor','ADMIN')
   async reativaCourse(@Req() req:AuthRequest,@Param('id') id:string,){
@@ -395,7 +398,7 @@ return this.coursesService.arquivaProva(user.uid,courseId,provaId);
 }
 
 //reativar prova
-@Patch(':courseId/provas/:provaId/arquivar')
+@Patch(':courseId/provas/:provaId/reativar')
 @roles('Instrutor','ADMIN')
 async reativarProva(@Req() req:AuthRequest,@Param('courseId') courseId:string,@Param('provaId') provaId:string,){
 const user = req.user;

@@ -21,20 +21,22 @@ export declare class CoursesService {
     private readonly provasSubCollection;
     private readonly questaoProvasSubCollection;
     private readonly respostasProvasCollection;
+    private readonly arquivadosCollection;
     constructor(firebaseAdminService: FirebaseAdminService, notificaçãoService: NotificaçãoService);
     private get firestore();
     createCourses(ownerUid: string, data: createCoursesDto): Promise<any>;
     getCoursesByuser(userUid: string): Promise<any>;
     updateCourses(id: string, ownerUid: string, data: UpdateCoursesDto, role: Role): Promise<any>;
-    arquivaCourses(id: string, ownerUid: string, role: Role): Promise<{
+    arquivaCourses(instrutorUid: string, courseId: string, role: Role): Promise<{
         sucesso: string;
     }>;
     deletaCourses(id: string, ownerUid: string, role: Role): Promise<{
         sucesso: string;
     }>;
-    reativaCourse(id: string, ownerUid: string, role: Role): Promise<{
+    reativaCourse(courseId: string, ownerUid: string, role: Role): Promise<{
         sucesso: string;
     }>;
+    private moverSubDosArquivados;
     getAllPublished(): Promise<any>;
     getAlunosDoCurso(instrutorUId: string, courseId: string): Promise<any[]>;
     arquivaAlunoDoCurso(instrutorUId: string, courseId: string, alunoId: string): Promise<{
