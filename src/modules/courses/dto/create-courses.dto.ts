@@ -3,6 +3,7 @@ import {
   IsOptional,
   IsNumber,
   IsBoolean,
+  IsNotEmpty,
 } from 'class-validator';
 
 export class createCoursesDto {
@@ -24,4 +25,8 @@ export class createCoursesDto {
   @IsNumber()
   @IsOptional()
   totalAulas?: number;
+
+  @IsString()
+  @IsNotEmpty()
+  Materia: string;
 }

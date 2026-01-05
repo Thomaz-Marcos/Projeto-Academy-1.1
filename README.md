@@ -21,8 +21,8 @@ Este backend fornece os serviços de gestão educacional que alimentam o fronten
 - Integração direta com usuários do Firebase
 
 Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura base:
-
-- `Cursos`  
+- `Materia`
+ - `Cursos`(subcoleção)    
   - `Aulas` (subcoleção)  
   - `Provas`  
     - `Questoes`  
@@ -30,6 +30,7 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
 - `Matriculas`  
 - `respostasAtividade`  
 - `respostasProvas`
+- `Arquivados`
 
 ---
 
@@ -41,22 +42,14 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
 - Injeção de dados do usuário autenticado em `req.user` (uid, email, role).
 - **RolesGuard** com decorator `@roles('Estudante', 'Instrutor', 'ADMIN')` protegendo rotas sensíveis.
 
-### Cursos e Matrículas
+### Gestão de Cursos
+- Organização por Matéria: Os cursos são criados dentro de coleções específicas (ex: Materias/Tecnologia/Cursos), facilitando a organização.
+- Consultas de Grupo de Coleção: O endpoint de listagem ( /cursos/Disponiveis) busca cursos em todas as subcoleções simultaneamente.
+- Soft Delete: Cursos arquivados movem toda a hierarquia (aulas, testes) para a coleção Arquivados, mantendo a integridade referencial e permitindo a restauração.
 
-- CRUD de cursos (Instrutor / ADMIN).
-- Listagem de:
-  - Cursos publicados (`GET /cursos/Disponiveis`).
-  - Cursos em que o usuário está matriculado (`GET /cursos/Meus`).
-- Matrícula de usuários em cursos, com:
-  - Dados do aluno e do instrutor.
-  - Contagem total de aulas do curso.
-  - Progresso inicial zerado.
-
-  ### Soft delete de cursos
-
-- **Arquivar curso:** `PATCH /cursos/:id/arquivar`  
-- **Reativar curso:** `PATCH /cursos/:id/reativar`  
-- **Deletar curso definitivamente:** `DELETE /cursos/:id`
+**Matriculas e Progresso**
+- Matrícula de usuários com verificação de duplicidade.
+- Cálculo automático de progresso (%) a cada aula concluída.
 
 
 ### Aulas
@@ -66,9 +59,6 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
 - Endpoint para concluir aula:
   - Marca a aula como concluída na matrícula do aluno.
   - Recalcula automaticamente o progresso do curso em porcentagem.
-
-  **Arquivamento de aulas (exclusão suave)**
-  - As aulas podem ser arquivadas, deixando de aparecer para os alunos, e excluídas definitivamente apenas após o arquivamento.
 
 ### Atividades
 
@@ -83,12 +73,6 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
   - nota obtida por atividade
 - Atualização automática de `notaAtividades` e `notaFinalCurso` na matrícula.
 
-**Exclusão suave de atividades**
-
-- arquivaAtividade marque a atividade como arquivada ( deleted+ deletedAt).
-- reativaAtividade permite restaurar atividades arquivadas.
-- deleteAtividade remove definitivamente apenas atividades já arquivadas.
-
 ### Provas e Questões
 
 - Criação de provas dentro de um curso (`POST /cursos/:courseId/provas`).
@@ -97,11 +81,6 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
   - Tipo de questão (múltipla escolha, verdadeiro/falso, dissertativa)
   - Opções (quando aplicável)
   - `pontuacaoMaxima` e `pesoNaNota` definidos pelo instrutor
-
-   **soft delete em provas**
-   
-    - marca com deleted/deletedAt, lista ativas, arquivadas ou todas, permite arquivar/reativar, e só deixa deletar de vez se já estiver arquivada, bloqueando acesso de aluno a provas arquivadas.
-
 
 - **Gabarito seguro:**
 
@@ -162,6 +141,7 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
 ## Melhorias 
 
 - Notificações em tempo real via Firebase Cloud Messaging já foram adicionadas para provas, envio de alertas para aula liberada, aula concluída, nova nota ou matrícula aprovada, integrado diretamente nos serviços de cursos para **Estudante**/**Instrutor**.
+- Arquitetura de Subcoleções: Implementação completa de separação de cursos por Matéria.
 
 
 ## Próximos Passos
@@ -175,8 +155,7 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
 -Certificados automáticos : gerar PDF (pdf-lib) ao atingir progressoCurso 100%, salvando em Cloud Storage e registrando a matrícula com endpoint GET /cursos/:courseId/certificado.(Vai precisar fazer  upgrade para plano Blaze )
 - Integração completa com o frontend Evereste Academy (Angular).
 - Certificados automáticos : gerar PDF (pdf-lib) ao atingir progressoCurso 100%, salvando em Cloud Storage e registrando a matrícula com endpoint GET /cursos/:courseId/     certificado.(Vai precisar fazer  upgrade para plano Blaze )
-- Criaçao de uma coleção para os aquivos arquivados.
-- Fazer coleçoes para curso espeficicos.
+
 
 
 

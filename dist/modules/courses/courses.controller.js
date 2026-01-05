@@ -116,14 +116,6 @@ let CoursesController = CoursesController_1 = class CoursesController {
         const user = req.user;
         return this.coursesService.deleteAtividade(user.uid, courseId, aulaId, atividadeId);
     }
-    async arquivaAtividade(req, courseId, aulaId, atividadeId) {
-        const user = req.user;
-        return this.coursesService.arquivaAtividade(user.uid, courseId, aulaId, atividadeId);
-    }
-    async reativaAtividade(req, courseId, aulaId, atividadeId) {
-        const user = req.user;
-        return this.coursesService.reativaAtividade(user.uid, courseId, aulaId, atividadeId);
-    }
     async getAtividade(req, courseId, aulaId) {
         const user = req.user;
         return this.coursesService.getAtividadesDaAula(user.uid, courseId, aulaId);
@@ -173,14 +165,6 @@ let CoursesController = CoursesController_1 = class CoursesController {
         const user = req.user;
         return this.coursesService.deleteProva(user.uid, courseId, provaId);
     }
-    async arquivaProva(req, courseId, provaId) {
-        const user = req.user;
-        return this.coursesService.arquivaProva(user.uid, courseId, provaId);
-    }
-    async reativarProva(req, courseId, provaId) {
-        const user = req.user;
-        return this.coursesService.reativaProva(user.uid, courseId, provaId);
-    }
     async getMeuBoletim(req) {
         const user = req.user;
         return this.coursesService.getBoletimDoAluno(user.uid);
@@ -195,6 +179,12 @@ let CoursesController = CoursesController_1 = class CoursesController {
             throw new common_1.NotAcceptableException('Você só pode ver o seu próprio boletim');
         }
         return this.coursesService.getBoletimDetalhadoAlunoCurso(userId, courseId);
+    }
+    async getmaterias() {
+        return this.coursesService.getAllMaterias();
+    }
+    async getCursosPorMateria(materia) {
+        return this.coursesService.getCoursesByMateria(materia);
     }
 };
 exports.CoursesController = CoursesController;
@@ -394,28 +384,6 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], CoursesController.prototype, "deleleAtividade", null);
 __decorate([
-    (0, common_1.Patch)(':courseId/aulas/:aulaId/atividades/:atividadeId/arquiva'),
-    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
-    __param(0, (0, common_1.Req)()),
-    __param(1, (0, common_1.Param)('courseId')),
-    __param(2, (0, common_1.Param)('aulaId')),
-    __param(3, (0, common_1.Param)('atividadeId')),
-    __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, String, String]),
-    __metadata("design:returntype", Promise)
-], CoursesController.prototype, "arquivaAtividade", null);
-__decorate([
-    (0, common_1.Patch)(':courseId/aulas/:aulaId/atividades/:atividadeId/reativar'),
-    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
-    __param(0, (0, common_1.Req)()),
-    __param(1, (0, common_1.Param)('courseId')),
-    __param(2, (0, common_1.Param)('aulaId')),
-    __param(3, (0, common_1.Param)('atividadeId')),
-    __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, String, String]),
-    __metadata("design:returntype", Promise)
-], CoursesController.prototype, "reativaAtividade", null);
-__decorate([
     (0, common_1.Get)(':courseId/aulas/:aulaId/atividades'),
     (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
     __param(0, (0, common_1.Req)()),
@@ -539,26 +507,6 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], CoursesController.prototype, "deletaProva", null);
 __decorate([
-    (0, common_1.Patch)(':courseId/provas/:provaId/arquivar'),
-    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
-    __param(0, (0, common_1.Req)()),
-    __param(1, (0, common_1.Param)('courseId')),
-    __param(2, (0, common_1.Param)('provaId')),
-    __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, String]),
-    __metadata("design:returntype", Promise)
-], CoursesController.prototype, "arquivaProva", null);
-__decorate([
-    (0, common_1.Patch)(':courseId/provas/:provaId/reativar'),
-    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
-    __param(0, (0, common_1.Req)()),
-    __param(1, (0, common_1.Param)('courseId')),
-    __param(2, (0, common_1.Param)('provaId')),
-    __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, String]),
-    __metadata("design:returntype", Promise)
-], CoursesController.prototype, "reativarProva", null);
-__decorate([
     (0, common_1.Get)('Meus/boletim'),
     (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
     __param(0, (0, common_1.Req)()),
@@ -585,6 +533,21 @@ __decorate([
     __metadata("design:paramtypes", [Object, String, String]),
     __metadata("design:returntype", Promise)
 ], CoursesController.prototype, "getBoletimDetalhadoAlunoCurso", null);
+__decorate([
+    (0, common_1.Get)('materias/todas'),
+    (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "getmaterias", null);
+__decorate([
+    (0, common_1.Get)('materias/:materia'),
+    (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Param)('materia')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "getCursosPorMateria", null);
 exports.CoursesController = CoursesController = CoursesController_1 = __decorate([
     (0, common_1.UseGuards)(firestore_auth_guard_1.FirebaseAuthGuard, roles_guard_1.RolesGuard),
     (0, common_1.Controller)('cursos'),

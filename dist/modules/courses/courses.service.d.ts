@@ -22,6 +22,7 @@ export declare class CoursesService {
     private readonly questaoProvasSubCollection;
     private readonly respostasProvasCollection;
     private readonly arquivadosCollection;
+    private readonly materiasCollection;
     constructor(firebaseAdminService: FirebaseAdminService, notificaçãoService: NotificaçãoService);
     private get firestore();
     createCourses(ownerUid: string, data: createCoursesDto): Promise<any>;
@@ -64,20 +65,11 @@ export declare class CoursesService {
     createAulas(instrutorUid: string, courseId: string, data: createAulasDto): Promise<any>;
     updateAula(instrutorUId: string, courseId: string, aulaId: string, data: updateAulaDto): Promise<any>;
     concluirAula(userUid: string, courseId: string, aulaId: string): Promise<any>;
-    arquivaAula(instrutorUId: string, courseId: string, aulaId: string, body: updateAulaDto): Promise<{
-        sucesso: string;
-    }>;
     deletaAula(instrutorUId: string, courseId: string, aulaId: string, body: updateAulaDto): Promise<{
         sucesso: string;
     }>;
     createAtividade(instrutorUId: string, courseId: string, aulaId: string, data: CreateAtividadeDto): Promise<any>;
     updateAtividade(instrutorUId: string, courseId: string, aulaId: string, atividadeId: string, data: UpdateAtividadeDto): Promise<any>;
-    arquivaAtividade(instrutorUid: string, courseId: string, aulaId: string, atividadeId: string): Promise<{
-        sucesso: string;
-    }>;
-    reativaAtividade(instrutorUid: string, courseId: string, aulaId: string, atividadeId: string): Promise<{
-        sucesso: string;
-    }>;
     deleteAtividade(instrutorUId: string, courseId: string, aulaId: string, atividadeId: string): Promise<{
         sucesso: string;
     }>;
@@ -110,12 +102,6 @@ export declare class CoursesService {
         questoes: any;
     }>;
     updateProva(instrutorUid: string, courseId: string, provaId: string, data: UpdateProvaDto): Promise<any>;
-    arquivaProva(instrutorUid: string, courseId: string, provaId: string): Promise<{
-        sucesso: string;
-    }>;
-    reativaProva(instrutorUid: string, courseId: string, provaId: string): Promise<{
-        sucesso: string;
-    }>;
     deleteProva(instrutorUid: string, courseId: string, provaId: string): Promise<{
         sucesso: string;
     }>;
@@ -137,4 +123,6 @@ export declare class CoursesService {
         atividades: any;
         provas: any;
     }>;
+    getAllMaterias(): Promise<any>;
+    getCoursesByMateria(materia: string): Promise<any>;
 }

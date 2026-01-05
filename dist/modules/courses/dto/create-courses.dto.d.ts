@@ -4,4 +4,5 @@ export declare class createCoursesDto {
     price: number;
     published?: boolean;
     totalAulas?: number;
+    Materia: string;
 }

@@ -64,12 +64,6 @@ export declare class CoursesController {
     deleleAtividade(req: AuthRequest, courseId: string, aulaId: string, atividadeId: string): Promise<{
         sucesso: string;
     }>;
-    arquivaAtividade(req: AuthRequest, courseId: string, aulaId: string, atividadeId: string): Promise<{
-        sucesso: string;
-    }>;
-    reativaAtividade(req: AuthRequest, courseId: string, aulaId: string, atividadeId: string): Promise<{
-        sucesso: string;
-    }>;
     getAtividade(req: AuthRequest, courseId: string, aulaId: string): Promise<{
         aula: any;
         atividades: any;
@@ -102,12 +96,6 @@ export declare class CoursesController {
     deletaProva(req: AuthRequest, courseId: string, provaId: string): Promise<{
         sucesso: string;
     }>;
-    arquivaProva(req: AuthRequest, courseId: string, provaId: string): Promise<{
-        sucesso: string;
-    }>;
-    reativarProva(req: AuthRequest, courseId: string, provaId: string): Promise<{
-        sucesso: string;
-    }>;
     getMeuBoletim(req: AuthRequest): Promise<any>;
     getRankingCurso(req: AuthRequest, courseId: string): Promise<any[]>;
     getBoletimDetalhadoAlunoCurso(req: AuthRequest, courseId: string, userId: string): Promise<{
@@ -126,5 +114,7 @@ export declare class CoursesController {
         atividades: any;
         provas: any;
     }>;
+    getmaterias(): Promise<any>;
+    getCursosPorMateria(materia: string): Promise<any>;
 }
 export {};

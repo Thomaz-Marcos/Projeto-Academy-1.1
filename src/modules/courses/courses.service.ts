@@ -23,6 +23,7 @@ export class CoursesService {
   private readonly questaoProvasSubCollection = 'Questoes';
   private readonly respostasProvasCollection = 'Respontas de provas';
   private readonly arquivadosCollection = 'Arquivados';
+  private readonly materiasCollection = 'Materia';
 
   constructor(private readonly firebaseAdminService: FirebaseAdminService,
     private readonly notificaçãoService : NotificaçãoService,
@@ -32,29 +33,47 @@ export class CoursesService {
     return this.firebaseAdminService.getFirebase(); // Metodo que expoe admin.Firestore()
   }
   
-  // Criar o curso(Precisa ser instrutor ou admin)
+    // Substitua todo o método createCourses por este:
   async createCourses(ownerUid: string, data: createCoursesDto) {
+    const { Materia, ...courseData } = data;
+
+    // 1. Cria a categoria "Matéria" se não existir (evita erro de documento pai inexistente)
+    await this.firestore
+      .collection(this.materiasCollection)
+      .doc(Materia)
+      .set({ nome: Materia, createdAt: new Date() }, { merge: true });
+
+    // 2. Monta o objeto (Payload)
     const payload: any = {
-      ...data,
-      ownerUid: ownerUid,
+      ...courseData,
+      ownerUid,
+      Materia,
       published: data.published ?? true,
       totalAulas: data.totalAulas ?? 0,
       createdAt: new Date(),
       updatedAt: new Date(),
-    };
-      // Remove campos undefined (ex.: published quando não enviado)
-      Object.keys(payload).forEach((key) => {
-       if (payload[key] === undefined) {
-        delete payload[key];
+    }; // <--- O objeto ACABA aqui. Verifique se tem este ponto e vírgula.
+
+    // 3. Limpeza de campos undefined (CORREÇÃO DO DELETE)
+    Object.keys(payload).forEach((key) => {
+      if (payload[key] === undefined) {
+        delete (payload as any)[key];
       }
-     });
+    });
+
+    // 4. Salva na subcoleção correta: Materias > tecnologia > Cursos
     const docRef = await this.firestore
-      .collection(this.cursosCollection)
+      .collection(this.materiasCollection)
+      .doc(Materia)
+      .collection('Cursos')
       .add(payload);
-    this.logger.log(`Curso Criado: ${docRef.id} por ${ownerUid}`);
+
+    this.logger.log(`Curso criado ${docRef.id} em ${Materia} por ${ownerUid}`);
+    
     const snap = await docRef.get();
     return { id: docRef.id, ...snap.data() };
   }
+
      
   // exibir quais curso o estudante está matriculado
   async getCoursesByuser(userUid: string){
@@ -238,15 +257,17 @@ export class CoursesService {
   }
 
       // lista os cursos publicados 
-async getAllPublished(){
-  const snapshot = await this.firestore
-  .collection(this.cursosCollection)
-  .where('published', '==',true)
-  .where('deleted','==',false)
-  .get();
+ async getAllPublished() {
+    // collectionGroup busca em TODAS as coleções chamadas 'Cursos' dentro do Firestore
+    const snapshot = await this.firestore
+      .collectionGroup('Cursos') 
+      .where('published', '==', true)
+      .where('deleted', '==', false)
+      .get();
 
- return snapshot.docs.map((doc) => ({
+    return snapshot.docs.map((doc) => ({
       id: doc.id,
+      materia: doc.ref.parent.parent?.id, // Pega o nome da matéria pai
       ...doc.data(),
     }));
   }
@@ -687,32 +708,6 @@ async concluirAula(userUid: string, courseId: string, aulaId: string) {
 }
 
 
-// Metodo para arquiva aula uma aula no curso(No caso usar a tecnica Soft delete)
-async arquivaAula(instrutorUId: string, courseId: string, aulaId: string, body: updateAulaDto){
-  
-  if(!aulaId || typeof aulaId !=="string"){
-    throw new NotAcceptableException('Aula inválida');
-  }
-  //garante que o curso existe e pertence ao instrutor
-  const courseDoc = await this.firestore.collection(this.cursosCollection).doc(courseId).get();
-  
-    if(!courseDoc.exists || courseDoc.data()?.ownerUid !== instrutorUId){
-        throw new NotAcceptableException('Curso não encontrado para este instrutor');
-    }
-    const docRef = this.firestore.collection(this.cursosCollection).doc(courseId).collection(this.aulasSubCollection).doc(aulaId);
-
-    const snap = await docRef.get();
-    if ( !snap.exists){
-      throw new NotAcceptableException('Aula não encontrada');
-    }
-    await docRef.update({
-      deleted: true,
-      deletedAt: new Date(),
-    });
-
-    return {sucesso: 'Aula arquivada' }
-}
-
 // metodo para deleta aula no curso
 async deletaAula(instrutorUId: string, courseId: string, aulaId: string, body: updateAulaDto){
   
@@ -791,73 +786,6 @@ async updateAtividade(instrutorUId:string,courseId:string,aulaId:string,atividad
    await docRef .update(payload);
    const updated = await docRef.get();
    return {id:updated.id,...updated.data()};
-}
-
-//Para arquiva uma ativade
-
-async arquivaAtividade(instrutorUid:string,courseId:string,aulaId:string,atividadeId:string){
-  const courseRef = this.firestore.collection(this.cursosCollection).doc(courseId);
-  const courseDoc = await courseRef.get();
-
-  if(!courseDoc.exists || courseDoc.data()?.ownerUid !== instrutorUid){
-    throw new NotAcceptableException('Curso não encontrado para este instrutor');
-  }
-
-  const aulasRef =  courseRef.collection(this.aulasSubCollection).doc(aulaId);
-  const  aulaDoc = await aulasRef.get();
-   
-   if(!aulaDoc.exists){
-    throw new NotAcceptableException('Aula não encontrada');
-   }
-
-   const  atividadesRef = aulasRef.collection(this.atividadeSubCollection).doc(atividadeId);
-   const snap = await atividadesRef.get();
-   if(!snap.exists){
-    throw new NotAcceptableException('Atividade não encontrada');
-   }
-
-   await atividadesRef.update({
-    deleted:true,
-    deletedAt: new Date(),
-   });
-
-   return { sucesso: 'Atividade arquivada'}
-}
-
-//Reativa uma atividade
-
-async reativaAtividade(instrutorUid:string,courseId:string,aulaId:string,atividadeId:string){
-  const courseRef = this.firestore.collection(this.cursosCollection).doc(courseId);
-  const courseDoc = await courseRef.get();
-
-  if(!courseDoc.exists || courseDoc.data()?.ownerUid !== instrutorUid){
-    throw new NotAcceptableException('Curso não encontrado para este instrutor');
-  }
-
-  const aulasRef =  courseRef.collection(this.aulasSubCollection).doc(aulaId);
-  const  aulaDoc = await aulasRef.get();
-   
-   if(!aulaDoc.exists){
-    throw new NotAcceptableException('Aula não encontrada');
-   }
-
-   const  atividadesRef = aulasRef.collection(this.atividadeSubCollection).doc(atividadeId);
-   const snap = await atividadesRef.get();
-   if(!snap.exists){
-    throw new NotAcceptableException('Atividade não encontrada');
-   }
-
-   const data = snap.data() as any;
-   if(!data.deleted){
-    throw new NotAcceptableException('Atividade não está arquivada');
-   }
-
-   await atividadesRef.update({
-    deleted:false,
-    deletedAt:null,
-    reactivatedAt:new Date(),
-   });
-   return { sucesso: 'Atividade reativada'};
 }
 
 // deleta uma atividade dentro da aula 
@@ -1471,65 +1399,6 @@ async updateProva(instrutorUid:string,courseId:string,provaId:string,data:Update
  return {id: updated.id,...updated.data()};
 }
 
-// Arquivar prova (soft delete)
-async arquivaProva(instrutorUid: string, courseId: string, provaId: string) {
-  const courseRef = this.firestore.collection(this.cursosCollection).doc(courseId);
-  const courseDoc = await courseRef.get();
-
-  if (!courseDoc.exists || courseDoc.data()?.ownerUid !== instrutorUid) {
-    throw new NotAcceptableException('Curso não encontrado para este instrutor');
-  }
-
-  const provaRef = courseRef.collection(this.provasSubCollection).doc(provaId);
-  const provaDoc = await provaRef.get();
-
-  if (!provaDoc.exists) {
-    throw new NotAcceptableException('Prova não encontrada');
-  }
-
-  const provaData = provaDoc.data() as any;
-  if (provaData.deleted) {
-    throw new NotAcceptableException('Prova já está arquivada');
-  }
-
-  await provaRef.update({
-    deleted: true,
-    deletedAt: new Date(),
-  });
-
-  return { sucesso: 'Prova arquivada' };
-}
-
-// Reativar prova arquivada
-async reativaProva(instrutorUid: string, courseId: string, provaId: string) {
-  const courseRef = this.firestore.collection(this.cursosCollection).doc(courseId);
-  const courseDoc = await courseRef.get();
-
-  if (!courseDoc.exists || courseDoc.data()?.ownerUid !== instrutorUid) {
-    throw new NotAcceptableException('Curso não encontrado para este instrutor');
-  }
-
-  const provaRef = courseRef.collection(this.provasSubCollection).doc(provaId);
-  const provaDoc = await provaRef.get();
-
-  if (!provaDoc.exists) {
-    throw new NotAcceptableException('Prova não encontrada');
-  }
-
-  const provaData = provaDoc.data() as any;
-  if (!provaData.deleted) {
-    throw new NotAcceptableException('Prova não está arquivada');
-  }
-
-  await provaRef.update({
-    deleted: false,
-    deletedAt: null,
-    reactivatedAt: new Date(),
-  });
-
-  return { sucesso: 'Prova reativada' };
-}
-
 // Meotodo para deleta a prova no curso (user a tecnica seft delete)
 async deleteProva(instrutorUid: string, courseId: string, provaId: string) {
   console.log('deleteProva =>', { instrutorUid, courseId, provaId });
@@ -1715,4 +1584,38 @@ async getBoletimDetalhadoAlunoCurso(userUid:string,courseId:string){
     provas,
    };
 }
+
+  // Lista todas as categorias (Ex: "Tecnologia", "Saúde")
+  async getAllMaterias() {
+    const snapshot = await this.firestore
+      .collection(this.materiasCollection)
+      .get();
+      
+    if (snapshot.empty) return [];
+
+    return snapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    }));
+  }
+
+  // Lista os cursos dentro de uma matéria específica
+  async getCoursesByMateria(materia: string) {
+    const snapshot = await this.firestore
+      .collection(this.materiasCollection)
+      .doc(materia)
+      .collection('Cursos')
+      .where('published', '==', true)
+      .where('deleted', '==', false) // Só pega não deletados
+      .get();
+
+    if (snapshot.empty) return [];
+
+    return snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    }));
+  }
+
+
 }

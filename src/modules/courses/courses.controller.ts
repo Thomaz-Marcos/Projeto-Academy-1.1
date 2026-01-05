@@ -27,6 +27,7 @@ import { CreateProvaDto,CreateQuestaoProvaDto, UpdateProvaDto } from './dto/prov
 import { ResponderProvaDto } from './dto/responder-prova.dto';
 import { AulasCompletasGuard } from './gurards/Aulas-completas.guard';
 import { ProvaLiberadaGuard } from './gurards/prova-liberada.guard';
+import { StorageController } from './../storage/storage.controller';
 
 interface AuthRequest extends Request {
   user: { uid: string; [key: string]: any };
@@ -220,21 +221,6 @@ async deleleAtividade(@Req() req:AuthRequest,@Param('courseId') courseId:string,
   const user = req.user;
   return this.coursesService.deleteAtividade(user.uid,courseId,aulaId,atividadeId);
 }
-// Aquiva uma ativiade
-@Patch(':courseId/aulas/:aulaId/atividades/:atividadeId/arquiva')
-@roles('Instrutor','ADMIN')
-async arquivaAtividade(@Req() req:AuthRequest,@Param('courseId') courseId:string,@Param('aulaId') aulaId:string,@Param('atividadeId') atividadeId:string){
-  const user = req.user;
-  return this.coursesService.arquivaAtividade(user.uid,courseId,aulaId,atividadeId);
-}
-// reativar uma ativadade
-@Patch(':courseId/aulas/:aulaId/atividades/:atividadeId/reativar')
-@roles('Instrutor','ADMIN')
-async reativaAtividade(@Req() req:AuthRequest,@Param('courseId') courseId:string,@Param('aulaId') aulaId:string,@Param('atividadeId') atividadeId:string){
-  const user = req.user;
-  return this.coursesService.reativaAtividade(user.uid,courseId,aulaId,atividadeId);
-}
-
 //lista as atividades da aula (aluno/instrutor)
 
 @Get(':courseId/aulas/:aulaId/atividades')
@@ -389,22 +375,6 @@ async deletaProva(
   return this.coursesService.deleteProva(user.uid, courseId, provaId);
 }
 
-// Arquiva a prova
-@Patch(':courseId/provas/:provaId/arquivar')
-@roles('Instrutor','ADMIN')
-async arquivaProva(@Req() req:AuthRequest,@Param('courseId') courseId:string,@Param('provaId') provaId:string,){
-const user = req.user;
-return this.coursesService.arquivaProva(user.uid,courseId,provaId);
-}
-
-//reativar prova
-@Patch(':courseId/provas/:provaId/reativar')
-@roles('Instrutor','ADMIN')
-async reativarProva(@Req() req:AuthRequest,@Param('courseId') courseId:string,@Param('provaId') provaId:string,){
-const user = req.user;
-return this.coursesService.reativaProva(user.uid,courseId,provaId);
-}
-
 @Get('Meus/boletim')
 @roles('Estudante','Instrutor','ADMIN')
 async getMeuBoletim(@Req() req: AuthRequest){
@@ -440,5 +410,17 @@ async getBoletimDetalhadoAlunoCurso(
   return this.coursesService.getBoletimDetalhadoAlunoCurso(userId, courseId);
 }
 
+@Get('materias/todas')
+@roles('Estudante','Instrutor','ADMIN')
+async getmaterias(){
+  return this.coursesService.getAllMaterias();
+
+}
+
+@Get('materias/:materia')
+@roles('Estudante','Instrutor','ADMIN')
+async getCursosPorMateria(@Param('materia') materia:string){
+  return this.coursesService.getCoursesByMateria(materia);
+}
 
 }
