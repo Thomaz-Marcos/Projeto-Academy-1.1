@@ -4,10 +4,8 @@ import { UserRecord } from 'firebase-admin/auth';
 import { getMessaging } from 'firebase-admin/messaging';
 export declare class FirebaseAdminService {
     private readonly logger;
-    getFirebase: any;
-    firestore: any;
     constructor();
-    getfirebase(): typeof admin.firestore;
+    getFirebase(): admin.firestore.Firestore;
     get messaging(): typeof getMessaging;
     getUserByUid(uid: string): Promise<UserRecord>;
     verifyIdToken(token: string): Promise<import("firebase-admin/auth").DecodedIdToken>;

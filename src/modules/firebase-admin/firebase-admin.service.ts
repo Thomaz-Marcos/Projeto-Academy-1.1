@@ -16,8 +16,6 @@ const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath,'utf8'));
 export class FirebaseAdminService {
   
     private readonly logger = new Logger(FirebaseAdminService.name);
-  getFirebase: any;
-  firestore: any;
   
     constructor() {
       if (!admin.apps.length) {
@@ -30,8 +28,9 @@ export class FirebaseAdminService {
         this.logger.log('Firebase Admin SDK inicializado');
       }
     }
-    getfirebase(){
-    return admin.firestore}
+    getFirebase(){
+    return admin.firestore();
+  }
 
      // Função do  Firebase Admin SDK  para enviar mensagens Firebase Cloud Messaging (FCM)
     get messaging(){

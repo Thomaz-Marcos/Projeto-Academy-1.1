@@ -56,8 +56,6 @@ const serviceAccountPath = path.join(__dirname, '..', '..', '..', 'firebase-serv
 const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, 'utf8'));
 let FirebaseAdminService = FirebaseAdminService_1 = class FirebaseAdminService {
     logger = new common_1.Logger(FirebaseAdminService_1.name);
-    getFirebase;
-    firestore;
     constructor() {
         if (!admin.apps.length) {
             admin.initializeApp({
@@ -67,8 +65,8 @@ let FirebaseAdminService = FirebaseAdminService_1 = class FirebaseAdminService {
             this.logger.log('Firebase Admin SDK inicializado');
         }
     }
-    getfirebase() {
-        return admin.firestore;
+    getFirebase() {
+        return admin.firestore();
     }
     get messaging() {
         return messaging_1.getMessaging;

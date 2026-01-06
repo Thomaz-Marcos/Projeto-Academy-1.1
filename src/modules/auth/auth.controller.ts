@@ -38,7 +38,7 @@ async registerFcmToken(
   @Req() req:Request & {user:{uid:string; email:string; role: string}},@Body() body:{token:string},
 ){ 
   const user = req.user;
-  const firestore = this.firebaseAdminService.getFirebase;
+  const firestore = this.firebaseAdminService.getFirebase();
 
   await firestore.collection('UserNotificationTokens').doc(user.uid).set({
     token: body.token,

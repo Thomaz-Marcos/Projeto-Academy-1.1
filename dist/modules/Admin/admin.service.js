@@ -21,7 +21,7 @@ let AdminService = class AdminService {
         this.coursesService = coursesService;
     }
     async getDashboard() {
-        const firestore = this.firebaseAdmin.firestore;
+        const firestore = this.firebaseAdmin.getFirebase();
         const totalMatriculasSnap = await firestore.collection('Matriculas').count().get();
         const totalMatriculas = totalMatriculasSnap.data().count ?? 0;
         const cursosPopularesSnap = await firestore.collection('Cursos').where('published', '==', true).orderBy('matriculasCount', 'desc').

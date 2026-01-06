@@ -39,7 +39,7 @@ let AuthController = class AuthController {
     }
     async registerFcmToken(req, body) {
         const user = req.user;
-        const firestore = this.firebaseAdminService.getFirebase;
+        const firestore = this.firebaseAdminService.getFirebase();
         await firestore.collection('UserNotificationTokens').doc(user.uid).set({
             token: body.token,
             updatedAt: new Date(),

@@ -12,7 +12,7 @@ export class AdminService{
     ){}
 
   async getDashboard(){
-    const firestore = this.firebaseAdmin.firestore;
+    const firestore = this.firebaseAdmin.getFirebase();
 
     const totalMatriculasSnap = await firestore.collection('Matriculas').count().get();
 

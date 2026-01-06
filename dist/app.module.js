@@ -18,6 +18,8 @@ const courses_module_1 = require("./modules/courses/courses.module");
 const firestore_auth_guard_1 = require("./modules/auth/firestore-auth.guard");
 const roles_guard_1 = require("./modules/auth/roles.guard");
 const admin_module_1 = require("./modules/Admin/admin.module");
+const jogo_module_1 = require("./modules/jogo/jogo.module");
+const event_emitter_1 = require("@nestjs/event-emitter");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
@@ -29,6 +31,8 @@ exports.AppModule = AppModule = __decorate([
             firebase_admin_module_1.FirebaseAdminModule,
             courses_module_1.CoursesModule,
             admin_module_1.AdminModule,
+            jogo_module_1.jogoModule,
+            event_emitter_1.EventEmitterModule.forRoot(),
         ],
         controllers: [app_controller_1.AppController],
         providers: [

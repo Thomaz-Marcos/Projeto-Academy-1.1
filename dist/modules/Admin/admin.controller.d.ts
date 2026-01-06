@@ -38,18 +38,27 @@ export declare class AdminController {
     }>;
     mudarInstrutor(courseId: string, novoInstrutorUid: string): Promise<{
         success: boolean;
-        curso: any;
+        curso: {
+            ownerUid: string;
+            updatedAt: Date;
+            id: string;
+        };
     }>;
     getDashboard(): Promise<{
-        totalMatriculas: any;
-        cursosPopulares: any;
+        totalMatriculas: number;
+        cursosPopulares: {
+            id: string;
+            title: any;
+            matriculasCount: any;
+            totalAulas: any;
+        }[];
         retencaoMedia: number;
         distribuicaoProgresso: {
-            faixa0a25Snap: any;
-            faixa26a50Snap: any;
-            faixa51a75Snap: any;
-            faixa76a99Snap: any;
-            faixa100Snap: any;
+            faixa0a25Snap: number;
+            faixa26a50Snap: number;
+            faixa51a75Snap: number;
+            faixa76a99Snap: number;
+            faixa100Snap: number;
         };
         timestamp: string;
     }>;

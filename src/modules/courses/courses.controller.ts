@@ -28,11 +28,14 @@ import { ResponderProvaDto } from './dto/responder-prova.dto';
 import { AulasCompletasGuard } from './gurards/Aulas-completas.guard';
 import { ProvaLiberadaGuard } from './gurards/prova-liberada.guard';
 import { StorageController } from './../storage/storage.controller';
+import { ApiBearerAuth,ApiTags } from '@nestjs/swagger';
+import{AuthGuard} from '@nestjs/passport';
+import { Public } from '../auth/public.decorator';
 
 interface AuthRequest extends Request {
   user: { uid: string; [key: string]: any };
 }
-
+@ApiBearerAuth()
 @UseGuards(FirebaseAuthGuard,RolesGuard) // vai protege as rotas de cursos
 @Controller('cursos')
 export class CoursesController {
@@ -41,11 +44,11 @@ export class CoursesController {
     (CoursesController.name);
   }
 
-@Get('Disponiveis')
-@roles('Estudante', 'Instrutor' ,'ADMIN')
- getAvailableCourses(){
-  return this.coursesService.getAllPublished();
- }
+@Get('Disponiveis')  // ou @Get('disponiveis')
+@Public()  // se for público
+async getCursosDisponiveis() {
+  return await this.coursesService.getAllPublished();  // ← Usa o NOVO método
+}
 
   // cursos em que o usuário está matriculado
   @Get('Meus')
@@ -88,7 +91,7 @@ export class CoursesController {
   @roles('Instrutor','ADMIN')
   async arquivaCourse(@Req() req:AuthRequest,@Param('id') id:string){
     const user = req.user;
-    return this.coursesService.arquivaCourses(id,user.uid,user.role);
+    return this.coursesService.arquivaCourses(user.uid,id,user.role);
   }
   //Para reativar um curso:instrutor/Admin
   @Patch(':id/reativar')

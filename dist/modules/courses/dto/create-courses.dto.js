@@ -14,25 +14,22 @@ const class_validator_1 = require("class-validator");
 class createCoursesDto {
     titulo;
     descrição;
-    price;
-    published;
+    published = true;
     totalAulas;
     Materia;
+    deleted = false;
 }
 exports.createCoursesDto = createCoursesDto;
 __decorate([
     (0, class_validator_1.IsString)(),
+    (0, class_validator_1.IsNotEmpty)(),
     __metadata("design:type", String)
 ], createCoursesDto.prototype, "titulo", void 0);
 __decorate([
     (0, class_validator_1.IsString)(),
+    (0, class_validator_1.IsOptional)(),
     __metadata("design:type", String)
 ], createCoursesDto.prototype, "descri\u00E7\u00E3o", void 0);
-__decorate([
-    (0, class_validator_1.IsNumber)(),
-    (0, class_validator_1.IsOptional)(),
-    __metadata("design:type", Number)
-], createCoursesDto.prototype, "price", void 0);
 __decorate([
     (0, class_validator_1.IsBoolean)(),
     (0, class_validator_1.IsOptional)(),
@@ -48,4 +45,9 @@ __decorate([
     (0, class_validator_1.IsNotEmpty)(),
     __metadata("design:type", String)
 ], createCoursesDto.prototype, "Materia", void 0);
+__decorate([
+    (0, class_validator_1.IsBoolean)(),
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", Boolean)
+], createCoursesDto.prototype, "deleted", void 0);
 //# sourceMappingURL=create-courses.dto.js.map

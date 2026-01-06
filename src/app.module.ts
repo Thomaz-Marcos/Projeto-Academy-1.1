@@ -9,6 +9,8 @@ import { CoursesModule } from './modules/courses/courses.module';
 import { FirebaseAuthGuard } from './modules/auth/firestore-auth.guard';
 import { RolesGuard } from './modules/auth/roles.guard';
 import { AdminModule } from './modules/Admin/admin.module';
+import { jogoModule } from './modules/jogo/jogo.module';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 
 
 @Module({
@@ -18,6 +20,8 @@ import { AdminModule } from './modules/Admin/admin.module';
     FirebaseAdminModule,
     CoursesModule,
     AdminModule,
+    jogoModule,
+    EventEmitterModule.forRoot(),
   ],
   controllers: [AppController],
   providers: [

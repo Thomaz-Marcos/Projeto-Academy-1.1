@@ -14,9 +14,11 @@ exports.CoursesService = void 0;
 const common_1 = require("@nestjs/common");
 const firebase_admin_service_1 = require("../firebase-admin/firebase-admin.service");
 const notifica_ao_service_1 = require("../notifica\u00E7\u00E3o/notifica\u00E7ao.service");
+const event_emitter_1 = require("@nestjs/event-emitter");
 let CoursesService = CoursesService_1 = class CoursesService {
     firebaseAdminService;
     notificaçãoService;
+    eventEmitter2;
     logger = new common_1.Logger(CoursesService_1.name);
     cursosCollection = 'Cursos';
     matriculasCollection = 'Matriculas';
@@ -28,12 +30,24 @@ let CoursesService = CoursesService_1 = class CoursesService {
     respostasProvasCollection = 'Respontas de provas';
     arquivadosCollection = 'Arquivados';
     materiasCollection = 'Materia';
-    constructor(firebaseAdminService, notificaçãoService) {
+    constructor(firebaseAdminService, notificaçãoService, eventEmitter2) {
         this.firebaseAdminService = firebaseAdminService;
         this.notificaçãoService = notificaçãoService;
+        this.eventEmitter2 = eventEmitter2;
     }
     get firestore() {
         return this.firebaseAdminService.getFirebase();
+    }
+    sanitizeCurso(snap) {
+        const data = snap.data();
+        const { ownerUid, deleted, ...publicData } = data;
+        return {
+            id: snap.id,
+            materia: 'Materia'.includes(snap.ref.path)
+                ? snap.ref.parent.parent?.id || 'Geral'
+                : 'Geral',
+            ...publicData
+        };
     }
     async createCourses(ownerUid, data) {
         const { Materia, ...courseData } = data;
@@ -62,7 +76,7 @@ let CoursesService = CoursesService_1 = class CoursesService {
             .add(payload);
         this.logger.log(`Curso criado ${docRef.id} em ${Materia} por ${ownerUid}`);
         const snap = await docRef.get();
-        return { id: docRef.id, ...snap.data() };
+        return this.sanitizeCurso(snap);
     }
     async getCoursesByuser(userUid) {
         const matriculasSnap = await this.firestore.collection(this.matriculasCollection).where('userUid', '==', userUid).get();
@@ -78,71 +92,69 @@ let CoursesService = CoursesService_1 = class CoursesService {
         }));
     }
     async updateCourses(id, ownerUid, data, role) {
-        const docRef = this.firestore.collection(this.cursosCollection).doc(id);
-        const snap = await docRef.get();
-        if (!snap.exists) {
+        const snapshot = await this.firestore.collectionGroup('Cursos').get();
+        const doc = snapshot.docs.find((d) => d.id === id &&
+            d.data()?.ownerUid === ownerUid &&
+            !d.data()?.deleted);
+        if (!doc) {
             throw new common_1.NotAcceptableException('Curso não encontrado');
         }
-        if (role !== 'ADMIN' && snap.data()?.ownerUid !== ownerUid) {
-            throw new common_1.NotAcceptableException('Curso não pertece a você');
-        }
-        const payload = {
-            ...data,
-            updatedAt: new Date(),
-        };
-        await docRef.update(payload);
-        return { id, ...snap.data(), ...payload };
+        const docRef = doc.ref;
+        await docRef.update({ ...data, updatedAt: new Date() });
+        const updatedSnap = await docRef.get();
+        return this.sanitizeCurso(updatedSnap);
     }
     async arquivaCourses(instrutorUid, courseId, role) {
-        const cursoRef = this.firestore.collection(this.cursosCollection).doc(courseId);
-        const cursoSnap = await cursoRef.get();
-        if (!cursoSnap.exists) {
-            throw new common_1.NotAcceptableException('Curso não encontrado');
+        this.logger.log(`🕵️ DEBUG ARQUIVA: ID=${courseId} | User=${instrutorUid}`);
+        const snapshot = await this.firestore.collectionGroup('Cursos').get();
+        const docAlvo = snapshot.docs.find(d => d.id === courseId);
+        if (!docAlvo) {
+            this.logger.error(`❌ ERRO: ID ${courseId} não existe!`);
+            this.logger.log(`📜 IDs disponíveis: ${snapshot.docs.map(d => d.id).join(', ')}`);
+            throw new common_1.NotAcceptableException('Curso não encontrado (ID incorreto)');
         }
-        if (role !== 'ADMIN' && cursoSnap.data()?.ownerUid !== instrutorUid) {
-            throw new common_1.NotAcceptableException('Curso não pertece a você');
+        const dados = docAlvo.data();
+        this.logger.log(`✅ ID achado! Owner: ${dados.ownerUid} | Deleted: ${dados.deleted}`);
+        if (dados.deleted) {
+            throw new common_1.NotAcceptableException('ERRO: Curso JÁ está arquivado/deletado!');
+        }
+        if (role !== 'ADMIN' && dados.ownerUid !== instrutorUid) {
+            this.logger.error(`⛔ PERMISSÃO: Token(${instrutorUid}) ≠ Banco(${dados.ownerUid})`);
+            throw new common_1.NotAcceptableException('ERRO: Curso não pertence a este usuário!');
         }
         const rootArquivado = this.firestore.collection(this.arquivadosCollection).doc(courseId);
         const batch = this.firestore.batch();
-        batch.set(rootArquivado.collection('Curso').doc(courseId), cursoSnap.data(), {
-            merge: true
-        });
-        const aulasSnap = await cursoRef.collection(this.aulasSubCollection).get();
-        aulasSnap.docs.forEach(async (aulaDoc) => {
-            batch.set(rootArquivado.collection('Aulas').doc(aulaDoc), aulaDoc.data(), {
-                merge: true
+        batch.set(rootArquivado.collection('Cursos').doc(courseId), dados, { merge: true });
+        const aulasSnap = await docAlvo.ref.collection(this.aulasSubCollection).get();
+        for (const aula of aulasSnap.docs) {
+            batch.set(rootArquivado.collection('Aulas').doc(aula.id), aula.data(), { merge: true });
+            const ativSnap = await aula.ref.collection(this.atividadeSubCollection).get();
+            ativSnap.docs.forEach(at => {
+                batch.set(rootArquivado.collection('Aulas').doc(aula.id).collection(this.atividadeSubCollection).doc(at.id), at.data(), { merge: true });
             });
-            const atividadesRef = aulaDoc.ref.collection(this.atividadeSubCollection);
-            const atividadesSnap = await atividadesRef.get();
-            atividadesSnap.docs.forEach(atividadeDoc => batch.set(rootArquivado.collection('Aulas').doc(aulaDoc.id).collection(this.atividadeSubCollection)
-                .doc(atividadeDoc.id), atividadeDoc.data(), { merge: true }));
-        });
-        const provasSnap = await cursoRef.collection(this.provasSubCollection).get();
-        provasSnap.docs.forEach(async (provaDoc) => {
-            batch.set(rootArquivado.collection('Provas').doc(provaDoc.id), provaDoc.data(), { merge: true });
-            const questoesRef = provaDoc.ref.collection(this.questaoProvasSubCollection);
-            const questoesSnap = await questoesRef.get();
-            questoesSnap.docs.forEach(questaoDoc => batch.set(rootArquivado.collection('Provas').doc(provaDoc.id).collection(this.questaoProvasSubCollection).doc(questaoDoc.id), questaoDoc.data(), { merge: true }));
-        });
+        }
+        const provasSnap = await docAlvo.ref.collection(this.provasSubCollection).get();
+        for (const prova of provasSnap.docs) {
+            batch.set(rootArquivado.collection('Provas').doc(prova.id), prova.data(), { merge: true });
+        }
         await batch.commit();
-        await this.deletaCourses(courseId, instrutorUid, role);
-        return { sucesso: 'Curso arquivado' };
+        await docAlvo.ref.update({
+            deleted: true,
+            deletedAt: new Date(),
+            published: false
+        });
+        return { sucesso: true, message: 'Curso arquivado com sucesso' };
     }
     async deletaCourses(id, ownerUid, role) {
-        const docRef = this.firestore.collection(this.cursosCollection).doc(id);
-        const snap = await docRef.get();
-        if (!snap.exists) {
-            throw new common_1.NotAcceptableException('Curso não encontrado');
-        }
-        if (role !== 'ADMIN' && snap.data()?.ownerUid !== ownerUid) {
-            throw new common_1.NotAcceptableException('Curso não pertece a você');
-        }
-        const data = snap.data();
-        if (!data.deleted) {
-            throw new common_1.NotAcceptableException('Curso precisa estar aquivada antes de ser deletada');
-        }
-        await docRef.delete();
-        return { sucesso: 'curso deleta' };
+        this.logger.log(`🗑️ DELETE: ${id}`);
+        const snapshot = await this.firestore.collectionGroup('Cursos').get();
+        const doc = snapshot.docs.find(d => d.id === id &&
+            d.data().ownerUid === ownerUid &&
+            d.data().deleted);
+        if (!doc)
+            throw new common_1.NotAcceptableException('Curso não encontrado ou não arquivado');
+        await doc.ref.delete();
+        return { sucesso: true, message: 'Curso deletado' };
     }
     async reativaCourse(courseId, ownerUid, role) {
         const rootArquivado = this.firestore.collection(this.arquivadosCollection).doc(courseId);
@@ -191,11 +203,7 @@ let CoursesService = CoursesService_1 = class CoursesService {
             .where('published', '==', true)
             .where('deleted', '==', false)
             .get();
-        return snapshot.docs.map((doc) => ({
-            id: doc.id,
-            materia: doc.ref.parent.parent?.id,
-            ...doc.data(),
-        }));
+        return snapshot.docs.map(doc => this.sanitizeCurso(doc));
     }
     async getAlunosDoCurso(instrutorUId, courseId) {
         let courseDoc = await this.firestore.collection(this.cursosCollection).doc(courseId).get();
@@ -489,6 +497,7 @@ let CoursesService = CoursesService_1 = class CoursesService {
                 aulasConcluidas,
                 progressoCurso,
             });
+            this.eventEmitter2.emit('aula.concluida', { userUid, courseId });
             return {
                 sucesso: true,
                 progressoCurso,
@@ -1193,6 +1202,7 @@ exports.CoursesService = CoursesService;
 exports.CoursesService = CoursesService = CoursesService_1 = __decorate([
     (0, common_1.Injectable)(),
     __metadata("design:paramtypes", [firebase_admin_service_1.FirebaseAdminService,
-        notifica_ao_service_1.NotificaçãoService])
+        notifica_ao_service_1.NotificaçãoService,
+        event_emitter_1.EventEmitter2])
 ], CoursesService);
 //# sourceMappingURL=courses.service.js.map

@@ -29,6 +29,8 @@ const prova_dto_1 = require("./dto/prova.dto");
 const responder_prova_dto_1 = require("./dto/responder-prova.dto");
 const Aulas_completas_guard_1 = require("./gurards/Aulas-completas.guard");
 const prova_liberada_guard_1 = require("./gurards/prova-liberada.guard");
+const swagger_1 = require("@nestjs/swagger");
+const public_decorator_1 = require("../auth/public.decorator");
 let CoursesController = CoursesController_1 = class CoursesController {
     coursesService;
     Logger;
@@ -36,8 +38,8 @@ let CoursesController = CoursesController_1 = class CoursesController {
         this.coursesService = coursesService;
         this.Logger = new common_1.Logger(CoursesController_1.name);
     }
-    getAvailableCourses() {
-        return this.coursesService.getAllPublished();
+    async getCursosDisponiveis() {
+        return await this.coursesService.getAllPublished();
     }
     async getMyCourses(req) {
         const user = req.user;
@@ -57,7 +59,7 @@ let CoursesController = CoursesController_1 = class CoursesController {
     }
     async arquivaCourse(req, id) {
         const user = req.user;
-        return this.coursesService.arquivaCourses(id, user.uid, user.role);
+        return this.coursesService.arquivaCourses(user.uid, id, user.role);
     }
     async reativaCourse(req, id) {
         const user = req.user;
@@ -190,11 +192,11 @@ let CoursesController = CoursesController_1 = class CoursesController {
 exports.CoursesController = CoursesController;
 __decorate([
     (0, common_1.Get)('Disponiveis'),
-    (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
+    (0, public_decorator_1.Public)(),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", []),
-    __metadata("design:returntype", void 0)
-], CoursesController.prototype, "getAvailableCourses", null);
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "getCursosDisponiveis", null);
 __decorate([
     (0, common_1.Get)('Meus'),
     (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
@@ -549,6 +551,7 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], CoursesController.prototype, "getCursosPorMateria", null);
 exports.CoursesController = CoursesController = CoursesController_1 = __decorate([
+    (0, swagger_1.ApiBearerAuth)(),
     (0, common_1.UseGuards)(firestore_auth_guard_1.FirebaseAuthGuard, roles_guard_1.RolesGuard),
     (0, common_1.Controller)('cursos'),
     __metadata("design:paramtypes", [courses_service_1.CoursesService])
