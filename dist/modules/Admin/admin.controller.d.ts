@@ -1,6 +1,7 @@
 import { FirebaseAdminService } from '../firebase-admin/firebase-admin.service';
 import { CoursesService } from './../courses/courses.service';
 import { AdminService } from './admin.service';
+import type { AuthRequest } from '../auth/auth-request.interface';
 export declare class AdminController {
     private readonly firebaseAdmin;
     private readonly coursesService;
@@ -61,5 +62,13 @@ export declare class AdminController {
             faixa100Snap: number;
         };
         timestamp: string;
+    }>;
+    deleteArquivadosDefinitivos(req: AuthRequest, id: string): Promise<{
+        sucesso: boolean;
+        message: string;
+    }>;
+    renomearmateria(nomeAual: string, novoNome: string): Promise<{
+        success: boolean;
+        message: string;
     }>;
 }

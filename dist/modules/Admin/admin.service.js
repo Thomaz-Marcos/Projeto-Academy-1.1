@@ -8,44 +8,55 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
+var AdminService_1;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AdminService = void 0;
 const common_1 = require("@nestjs/common");
 const firebase_admin_service_1 = require("../firebase-admin/firebase-admin.service");
 const courses_service_1 = require("../courses/courses.service");
-let AdminService = class AdminService {
+let AdminService = AdminService_1 = class AdminService {
     firebaseAdmin;
     coursesService;
+    logger = new common_1.Logger(AdminService_1.name);
     constructor(firebaseAdmin, coursesService) {
         this.firebaseAdmin = firebaseAdmin;
         this.coursesService = coursesService;
+    }
+    async renomearMateria(nomeAtual, novoNome) {
+        this.logger.log(`Admin solicitou renomeação: ${nomeAtual} -> ${novoNome}`);
+        return this.coursesService.renomearMateria(nomeAtual, novoNome);
+    }
+    async deletaCursoArquivado(courseId, ownerUid, role) {
+        this.logger.log(`Admin Solicitou exclusão definitiva do curso: ${courseId} -> ${ownerUid}`);
+        return this.coursesService.deletaCursoArquivado(courseId, ownerUid, role);
     }
     async getDashboard() {
         const firestore = this.firebaseAdmin.getFirebase();
         const totalMatriculasSnap = await firestore.collection('Matriculas').count().get();
         const totalMatriculas = totalMatriculasSnap.data().count ?? 0;
-        const cursosPopularesSnap = await firestore.collection('Cursos').where('published', '==', true).orderBy('matriculasCount', 'desc').
-            limit(5).get();
+        const cursosPopularesSnap = await firestore.collectionGroup('Cursos')
+            .where('published', '==', true)
+            .orderBy('matriculasCount', 'desc')
+            .limit(5)
+            .get();
         const cursosPopulares = cursosPopularesSnap.docs.map((doc) => ({
             id: doc.id,
             title: doc.data().title,
             matriculasCount: doc.data().matriculasCount ?? 0,
             totalAulas: doc.data().totalAulas ?? 0,
         }));
-        const retencaoSnap = await firestore.collection('Matriculas').where('progressoCurso', '>=', 50).count().get();
+        const retencaoSnap = await firestore.collection('Matriculas')
+            .where('progressoCurso', '>=', 50)
+            .count().get();
         const retidos = retencaoSnap.data().count ?? 0;
         const retencaoMedia = totalMatriculas > 0 ? Math.round((retidos / totalMatriculas) * 100) : 0;
         const matriculasRef = firestore.collection('Matriculas');
         const [faixa0a25Snap, faixa26a50Snap, faixa51a75Snap, faixa76a99Snap, faixa100Snap] = await Promise.all([
-            matriculasRef.where('progressoCurso', '>=', 0).
-                where('progressoCurso', '<=', 25).count().get(),
-            matriculasRef.where('progressoCurso', '>=', 26).
-                where('progresso', '<=', 50).count().get(),
-            matriculasRef.where('progresso', '>=', 51).
-                where('progresso', '<=', 75).count().get(),
-            matriculasRef.where('progresso', '>=', 76).
-                where('progresso', '<=', 99).count().get(),
-            matriculasRef.where('progresso', '==', 100).count().get(),
+            matriculasRef.where('progressoCurso', '>=', 0).where('progressoCurso', '<=', 25).count().get(),
+            matriculasRef.where('progressoCurso', '>=', 26).where('progressoCurso', '<=', 50).count().get(),
+            matriculasRef.where('progressoCurso', '>=', 51).where('progressoCurso', '<=', 75).count().get(),
+            matriculasRef.where('progressoCurso', '>=', 76).where('progressoCurso', '<=', 99).count().get(),
+            matriculasRef.where('progressoCurso', '==', 100).count().get(),
         ]);
         const distribuicaoProgresso = {
             faixa0a25Snap: faixa0a25Snap.data().count ?? 0,
@@ -64,7 +75,7 @@ let AdminService = class AdminService {
     }
 };
 exports.AdminService = AdminService;
-exports.AdminService = AdminService = __decorate([
+exports.AdminService = AdminService = AdminService_1 = __decorate([
     (0, common_1.Injectable)(),
     __metadata("design:paramtypes", [firebase_admin_service_1.FirebaseAdminService,
         courses_service_1.CoursesService])

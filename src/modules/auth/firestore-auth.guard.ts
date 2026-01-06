@@ -6,11 +6,10 @@ import {
   Logger,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
-import { DecodedIdToken } from 'firebase-admin/auth';
 import { IS_PUBLIC_KEY } from './public.decorator';
 import { Reflector } from '@nestjs/core';
+import { Role } from './roles.decorator';
 
-// Guarda para proteger rota, validando token JWT firebase no header Authorization
 @Injectable()
 export class FirebaseAuthGuard implements CanActivate {
   private readonly logger = new Logger(FirebaseAuthGuard.name);
@@ -21,55 +20,46 @@ export class FirebaseAuthGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    // 1) libera rotas com @Public()
+    // 1) Libera rotas públicas
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
       context.getHandler(),
       context.getClass(),
     ]);
-    if (isPublic) {
-      return true;
-    }
+    if (isPublic) return true;
 
-    // 2) valida token normalmente
+    // 2) Validação do Token
     const request = context.switchToHttp().getRequest<any>();
+    
+    // ... (Log de headers omitido para brevidade, pode manter o seu) ...
 
-    console.log('>>> FirebaseAuthGuard chamado');
-    this.logger.debug('Headers recebidos: ' + JSON.stringify(request.headers));
-
-    const rawHeader =
-      request.headers['authorization'] ||
-      request.headers['valor'];
-
-    this.logger.debug('Authorization recebido: ' + rawHeader);
-
-    if (!rawHeader) {
-      this.logger.warn('Tentativa sem header de autorização');
-      throw new UnauthorizedException('Token não informado');
-    }
+    const rawHeader = request.headers['authorization'];
+    if (!rawHeader) throw new UnauthorizedException('Token não informado');
 
     const parts = rawHeader.split(' ');
+    if (parts.length !== 2 || parts[0] !== 'Bearer') { // Validação extra recomendada
+       throw new UnauthorizedException('Formato do token inválido (Use: Bearer <token>)');
+    }
     const token = parts[1];
 
-    if (!token) {
-      this.logger.warn('Header Authorization mal formatado');
-      throw new UnauthorizedException('Formato do token inválido');
-    }
-
     try {
-      const user = await this.authService.validateToken(token);
+      const decodedToken = await this.authService.validateToken(token);
+
+  
+      const firebaseRole = (decodedToken as any).role;
+      
+      // Define um fallback seguro e força a tipagem 'as Role'
+      const finalRole: Role = firebaseRole || 'Estudante'; 
 
       request.user = {
-        uid: user.uid,
-        email: user.email,
-        role: (user as any).role || 'Estudante',
+        uid: decodedToken.uid,
+        email: decodedToken.email,
+        role: finalRole,
       };
 
-      this.logger.log(
-        `Autenticação bem-sucedida para UID:${user.uid}, role:${(user as any).role}`,
-      );
+      this.logger.log(`Auth OK: UID=${decodedToken.uid}, Role=${finalRole}`);
       return true;
     } catch (error) {
-      this.logger.warn('Token inválido ou expirado');
+      this.logger.warn(`Auth Falhou: ${error.message}`);
       throw new UnauthorizedException('Token inválido ou expirado');
     }
   }

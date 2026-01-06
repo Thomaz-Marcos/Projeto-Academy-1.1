@@ -1,9 +1,19 @@
 import { FirebaseAdminService } from "../firebase-admin/firebase-admin.service";
 import { CoursesService } from "../courses/courses.service";
+import { Role } from "../auth/roles.decorator";
 export declare class AdminService {
     private readonly firebaseAdmin;
     private readonly coursesService;
+    private readonly logger;
     constructor(firebaseAdmin: FirebaseAdminService, coursesService: CoursesService);
+    renomearMateria(nomeAtual: string, novoNome: string): Promise<{
+        success: boolean;
+        message: string;
+    }>;
+    deletaCursoArquivado(courseId: string, ownerUid: string, role: Role): Promise<{
+        sucesso: boolean;
+        message: string;
+    }>;
     getDashboard(): Promise<{
         totalMatriculas: number;
         cursosPopulares: {

@@ -6,6 +6,9 @@ import {
   Param,
   UseGuards,
   Get,
+  Patch,
+  Req,
+  Inject
 } from '@nestjs/common';
 import { FirebaseAuthGuard } from '../auth/firestore-auth.guard';
 import { roles } from '../auth/roles.decorator';
@@ -13,6 +16,7 @@ import { FirebaseAdminService } from '../firebase-admin/firebase-admin.service';
 import { RolesGuard } from '../auth/roles.guard';
 import { CoursesService } from './../courses/courses.service';
 import { AdminService } from './admin.service';
+import type { AuthRequest } from '../auth/auth-request.interface';
 
 @UseGuards(FirebaseAuthGuard, RolesGuard)
 @Controller('admin')
@@ -69,6 +73,19 @@ export class AdminController {
   @roles('ADMIN')
   async getDashboard(){
     return this.adminService.getDashboard();
+  }
+  
+  @Delete(':id/arquivados/admin/definitivo')
+  @roles('ADMIN')
+  async deleteArquivadosDefinitivos(@Req() req:AuthRequest,@Param('id') id:string){
+    return this.adminService.deletaCursoArquivado(id,req.user.uid,req.user.role)
+  }
+  
+  @Patch('materias/admin/:nomeAtual/renomear')
+  @roles('ADMIN')
+  async renomearmateria(@Param('nomeAtual')nomeAual:string,@Body('novoNome')novoNome:string)
+  {
+    return this.adminService.renomearMateria(nomeAual,novoNome)
   }
 
 }

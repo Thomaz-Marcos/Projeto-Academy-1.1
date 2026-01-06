@@ -42,9 +42,13 @@ export declare class CoursesService {
         message: string;
     }>;
     reativaCourse(courseId: string, ownerUid: string, role: Role): Promise<{
-        sucesso: string;
+        sucesso: boolean;
+        message: string;
     }>;
-    private moverSubDosArquivados;
+    deletaCursoArquivado(courseId: string, ownerUid: string, role: Role): Promise<{
+        sucesso: boolean;
+        message: string;
+    }>;
     getAllPublished(): Promise<any[]>;
     getAlunosDoCurso(instrutorUId: string, courseId: string): Promise<{
         id: string;
@@ -221,4 +225,8 @@ export declare class CoursesService {
     getCoursesByMateria(materia: string): Promise<{
         id: string;
     }[]>;
+    renomearMateria(nomeAtual: string, novoNome: string): Promise<{
+        success: boolean;
+        message: string;
+    }>;
 }

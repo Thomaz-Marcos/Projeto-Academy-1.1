@@ -56,6 +56,12 @@ let AdminController = class AdminController {
     async getDashboard() {
         return this.adminService.getDashboard();
     }
+    async deleteArquivadosDefinitivos(req, id) {
+        return this.adminService.deletaCursoArquivado(id, req.user.uid, req.user.role);
+    }
+    async renomearmateria(nomeAual, novoNome) {
+        return this.adminService.renomearMateria(nomeAual, novoNome);
+    }
 };
 exports.AdminController = AdminController;
 __decorate([
@@ -114,6 +120,24 @@ __decorate([
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "getDashboard", null);
+__decorate([
+    (0, common_1.Delete)(':id/arquivados/admin/definitivo'),
+    (0, roles_decorator_1.roles)('ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "deleteArquivadosDefinitivos", null);
+__decorate([
+    (0, common_1.Patch)('materias/admin/:nomeAtual/renomear'),
+    (0, roles_decorator_1.roles)('ADMIN'),
+    __param(0, (0, common_1.Param)('nomeAtual')),
+    __param(1, (0, common_1.Body)('novoNome')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "renomearmateria", null);
 exports.AdminController = AdminController = __decorate([
     (0, common_1.UseGuards)(firestore_auth_guard_1.FirebaseAuthGuard, roles_guard_1.RolesGuard),
     (0, common_1.Controller)('admin'),

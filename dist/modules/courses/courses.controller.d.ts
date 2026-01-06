@@ -33,7 +33,8 @@ export declare class CoursesController {
         message: string;
     }>;
     reativaCourse(req: AuthRequest, id: string): Promise<{
-        sucesso: string;
+        sucesso: boolean;
+        message: string;
     }>;
     matricular(req: AuthRequest, courseId: string): Promise<any>;
     getAulas(req: AuthRequest, courseId: string): Promise<{

@@ -425,5 +425,4 @@ async getmaterias(){
 async getCursosPorMateria(@Param('materia') materia:string){
   return this.coursesService.getCoursesByMateria(materia);
 }
-
 }

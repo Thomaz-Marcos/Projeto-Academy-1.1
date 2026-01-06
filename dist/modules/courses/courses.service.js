@@ -157,45 +157,83 @@ let CoursesService = CoursesService_1 = class CoursesService {
         return { sucesso: true, message: 'Curso deletado' };
     }
     async reativaCourse(courseId, ownerUid, role) {
-        const rootArquivado = this.firestore.collection(this.arquivadosCollection).doc(courseId);
-        const cursoArquivadosRef = rootArquivado.collection('Cursos').doc(courseId);
-        const cursoArquivadossnap = await cursoArquivadosRef.get();
-        if (!cursoArquivadossnap.exists) {
-            throw new common_1.NotAcceptableException('Curso não encontrado');
+        this.logger.log(`♻️ REATIVAR: ID=${courseId}`);
+        const arquivadoRootRef = this.firestore.collection(this.arquivadosCollection).doc(courseId);
+        const cursoRef = arquivadoRootRef.collection('Cursos').doc(courseId);
+        const cursoSnap = await cursoRef.get();
+        if (!cursoSnap.exists) {
+            throw new common_1.NotAcceptableException('Curso não encontrado nos arquivados');
         }
-        if (role !== "ADMIN" && cursoArquivadossnap.data()?.ownerUid !== ownerUid) {
-            throw new common_1.NotAcceptableException('Curso não pertece a você');
+        const dados = cursoSnap.data();
+        if (role !== 'ADMIN' && dados.ownerUid !== ownerUid) {
+            throw new common_1.NotAcceptableException('Este curso arquivado não pertence a você');
         }
-        const data = cursoArquivadossnap.data();
-        if (!data.deleted) {
-            throw new common_1.NotAcceptableException('Curso não está aquivado');
-        }
-        const novoCursoRef = this.firestore.collection(this.cursosCollection).doc(courseId);
-        await novoCursoRef.set({
-            ...data,
+        const materiaNome = dados.Materia || dados.materia;
+        if (!materiaNome)
+            throw new common_1.NotAcceptableException('Curso sem Matéria definida');
+        const destinoRef = this.firestore
+            .collection(this.materiasCollection)
+            .doc(materiaNome)
+            .collection(this.cursosCollection)
+            .doc(courseId);
+        const batch = this.firestore.batch();
+        const dadosReativados = {
+            ...dados,
             deleted: false,
             deletedAt: null,
-            reactivatedAt: new Date(),
-        }, { merge: true });
-        return { sucesso: 'Curso reativado' };
-    }
-    async moverSubDosArquivados(rootArquivado, cursoRef) {
-        const tipos = ['Aulas', 'Provas'];
-        for (const tipo of tipos) {
-            const subArquivada = await rootArquivado.collection(tipo).get();
-            const batch = this.firestore.batch();
-            subArquivada.docs.forEach(doc => {
-                const origemRef = cursoRef.collection(tipo).doc(doc.id);
-                batch.set(origemRef, doc.data(), { merge: true });
-                doc.ref.collection('Atividade').get().then(sub => {
-                    sub.docs.forEach(ss => batch.set(origemRef.collection('Atividade').doc(ss.id), ss.data()));
-                });
-                doc.ref.collection('Questoes').get().then(sub => {
-                    sub.docs.forEach(ss => batch.set(origemRef.collection('Questoes').doc(ss.id), ss.id()));
-                });
+            published: true,
+            reactivatedAt: new Date()
+        };
+        batch.set(destinoRef, dadosReativados);
+        const aulasSnap = await arquivadoRootRef.collection('Aulas').get();
+        for (const aula of aulasSnap.docs) {
+            batch.set(destinoRef.collection(this.aulasSubCollection).doc(aula.id), aula.data());
+            const ativSnap = await aula.ref.collection(this.atividadeSubCollection).get();
+            ativSnap.docs.forEach(at => {
+                batch.set(destinoRef.collection(this.aulasSubCollection).doc(aula.id)
+                    .collection(this.atividadeSubCollection).doc(at.id), at.data());
             });
-            await batch.commit();
         }
+        const provasSnap = await arquivadoRootRef.collection('Provas').get();
+        for (const prova of provasSnap.docs) {
+            batch.set(destinoRef.collection(this.provasSubCollection).doc(prova.id), prova.data());
+            const qSnap = await prova.ref.collection(this.questaoProvasSubCollection).get();
+            qSnap.docs.forEach(q => {
+                batch.set(destinoRef.collection(this.provasSubCollection).doc(prova.id)
+                    .collection(this.questaoProvasSubCollection).doc(q.id), q.data());
+            });
+        }
+        await batch.commit();
+        await this.deletaCursoArquivado(courseId, ownerUid, role);
+        return { sucesso: true, message: 'Curso reativado com sucesso!' };
+    }
+    async deletaCursoArquivado(courseId, ownerUid, role) {
+        this.logger.log(` DELETE ARQUIVADO: ID=${courseId}`);
+        const arquivadoRootRef = this.firestore.collection(this.arquivadosCollection).doc(courseId);
+        const cursoRef = arquivadoRootRef.collection('Cursos').doc(courseId);
+        const cursoSnap = await cursoRef.get();
+        if (!cursoSnap.exists) {
+            throw new common_1.NotAcceptableException('Curso não encontrado nos arquivados');
+        }
+        const dados = cursoSnap.data();
+        if (role !== 'ADMIN' && dados?.ownerUid !== ownerUid) {
+            throw new common_1.NotAcceptableException('Sem permissão para deletar este arquivo');
+        }
+        const aulasSnap = await arquivadoRootRef.collection('Aulas').get();
+        for (const aula of aulasSnap.docs) {
+            const ativSnap = await aula.ref.collection(this.atividadeSubCollection).get();
+            await Promise.all(ativSnap.docs.map(d => d.ref.delete()));
+            await aula.ref.delete();
+        }
+        const provasSnap = await arquivadoRootRef.collection('Provas').get();
+        for (const prova of provasSnap.docs) {
+            const qSnap = await prova.ref.collection(this.questaoProvasSubCollection).get();
+            await Promise.all(qSnap.docs.map(d => d.ref.delete()));
+            await prova.ref.delete();
+        }
+        await cursoRef.delete();
+        await arquivadoRootRef.delete();
+        return { sucesso: true, message: 'Curso excluído permanentemente dos arquivos.' };
     }
     async getAllPublished() {
         const snapshot = await this.firestore
@@ -1196,6 +1234,66 @@ let CoursesService = CoursesService_1 = class CoursesService {
             id: doc.id,
             ...doc.data(),
         }));
+    }
+    async renomearMateria(nomeAtual, novoNome) {
+        this.logger.log(`🔄 RENOMEANDO MATÉRIA: ${nomeAtual} -> ${novoNome}`);
+        const oldRef = this.firestore.collection(this.materiasCollection).doc(nomeAtual);
+        const newRef = this.firestore.collection(this.materiasCollection).doc(novoNome);
+        const oldSnap = await oldRef.get();
+        if (!oldSnap.exists) {
+            throw new common_1.NotFoundException(`A matéria "${nomeAtual}" não foi encontrada.`);
+        }
+        const newSnap = await newRef.get();
+        if (newSnap.exists) {
+            throw new common_1.ConflictException(`Já existe uma matéria chamada "${novoNome}". Escolha outro nome.`);
+        }
+        await newRef.set({
+            ...oldSnap.data(),
+            nome: novoNome,
+            id: novoNome,
+            updatedAt: new Date()
+        });
+        const cursosSnap = await oldRef.collection(this.cursosCollection).get();
+        for (const cursoDoc of cursosSnap.docs) {
+            const cursoId = cursoDoc.id;
+            const dadosCurso = cursoDoc.data();
+            const oldCursoRef = oldRef.collection(this.cursosCollection).doc(cursoId);
+            const newCursoRef = newRef.collection(this.cursosCollection).doc(cursoId);
+            await newCursoRef.set({
+                ...dadosCurso,
+                Materia: novoNome,
+                materia: novoNome,
+                updatedAt: new Date()
+            });
+            const aulasSnap = await oldCursoRef.collection(this.aulasSubCollection).get();
+            for (const aula of aulasSnap.docs) {
+                await newCursoRef.collection(this.aulasSubCollection).doc(aula.id).set(aula.data());
+                const ativSnap = await aula.ref.collection(this.atividadeSubCollection).get();
+                const promisesAtiv = ativSnap.docs.map(ativ => newCursoRef.collection(this.aulasSubCollection).doc(aula.id)
+                    .collection(this.atividadeSubCollection).doc(ativ.id).set(ativ.data()));
+                await Promise.all(promisesAtiv);
+                const deleteAtivPromises = ativSnap.docs.map(d => d.ref.delete());
+                await Promise.all(deleteAtivPromises);
+                await aula.ref.delete();
+            }
+            const provasSnap = await oldCursoRef.collection(this.provasSubCollection).get();
+            for (const prova of provasSnap.docs) {
+                await newCursoRef.collection(this.provasSubCollection).doc(prova.id).set(prova.data());
+                const qSnap = await prova.ref.collection(this.questaoProvasSubCollection).get();
+                const promisesQ = qSnap.docs.map(q => newCursoRef.collection(this.provasSubCollection).doc(prova.id)
+                    .collection(this.questaoProvasSubCollection).doc(q.id).set(q.data()));
+                await Promise.all(promisesQ);
+                const deleteQPromises = qSnap.docs.map(d => d.ref.delete());
+                await Promise.all(deleteQPromises);
+                await prova.ref.delete();
+            }
+            await oldCursoRef.delete();
+        }
+        await oldRef.delete();
+        return {
+            success: true,
+            message: `Matéria renomeada com sucesso de "${nomeAtual}" para "${novoNome}". ${cursosSnap.size} cursos migrados.`
+        };
     }
 };
 exports.CoursesService = CoursesService;

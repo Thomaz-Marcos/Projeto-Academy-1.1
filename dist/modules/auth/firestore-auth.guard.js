@@ -28,37 +28,31 @@ let FirebaseAuthGuard = FirebaseAuthGuard_1 = class FirebaseAuthGuard {
             context.getHandler(),
             context.getClass(),
         ]);
-        if (isPublic) {
+        if (isPublic)
             return true;
-        }
         const request = context.switchToHttp().getRequest();
-        console.log('>>> FirebaseAuthGuard chamado');
-        this.logger.debug('Headers recebidos: ' + JSON.stringify(request.headers));
-        const rawHeader = request.headers['authorization'] ||
-            request.headers['valor'];
-        this.logger.debug('Authorization recebido: ' + rawHeader);
-        if (!rawHeader) {
-            this.logger.warn('Tentativa sem header de autorização');
+        const rawHeader = request.headers['authorization'];
+        if (!rawHeader)
             throw new common_1.UnauthorizedException('Token não informado');
-        }
         const parts = rawHeader.split(' ');
-        const token = parts[1];
-        if (!token) {
-            this.logger.warn('Header Authorization mal formatado');
-            throw new common_1.UnauthorizedException('Formato do token inválido');
+        if (parts.length !== 2 || parts[0] !== 'Bearer') {
+            throw new common_1.UnauthorizedException('Formato do token inválido (Use: Bearer <token>)');
         }
+        const token = parts[1];
         try {
-            const user = await this.authService.validateToken(token);
+            const decodedToken = await this.authService.validateToken(token);
+            const firebaseRole = decodedToken.role;
+            const finalRole = firebaseRole || 'Estudante';
             request.user = {
-                uid: user.uid,
-                email: user.email,
-                role: user.role || 'Estudante',
+                uid: decodedToken.uid,
+                email: decodedToken.email,
+                role: finalRole,
             };
-            this.logger.log(`Autenticação bem-sucedida para UID:${user.uid}, role:${user.role}`);
+            this.logger.log(`Auth OK: UID=${decodedToken.uid}, Role=${finalRole}`);
             return true;
         }
         catch (error) {
-            this.logger.warn('Token inválido ou expirado');
+            this.logger.warn(`Auth Falhou: ${error.message}`);
             throw new common_1.UnauthorizedException('Token inválido ou expirado');
         }
     }
