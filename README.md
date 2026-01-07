@@ -130,13 +130,20 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
     - notaAtividades, notaProvas e notaFinalCurso
   - Acesso restrito a Instrutor/ADMIN donos do curso
 
-## Dashboard ADMIN
+  **Comentários e Avaliações**
+  - Implementamos um sistema robusto de interação social e feedback qualitativo/quantitativo:
+  - Comentários são salvos como subcoleções dentro de cada curso (Cursos/{id}/Comentarios) ou aula (Cursos/{id}/Aulas/{id}/Comentarios), garantindo organização hierárquica e "cascade delete" (se o curso é arquivado, os comentários vão junto).
+  - Um aluno pode comentar quantas vezes quiser, mas só pode atribuir nota uma única vez por conteúdo.Uso de subcoleção de controle (Avaliacoes) para impedir votos duplicados via Backend.
+
+## Gestão Administrativa
 
 - Endpoint GET `/admin/dashboard`, protegido por FirebaseAuthGuard e `@roles('ADMIN')`, que consolida informações globais da plataforma para o administrador.
 - Usa consultas de agregação do Cloud Firestore (`count()` e `orderBy`) para calcular:
   - `totalMatriculas` a partir da coleção Matrículas.
   - `cursosPopulares`: top 5 cursos publicados, ordenados por `matriculasCount`, incluindo título, total de aulas e número de matrículas.
   - `retencaoMedia`: porcentagem de matrículas com `progressoCurso >= 50`, representando quantos alunos permaneceram engajados até pelo menos metade do curso.
+  - Adicionado método de segurança adminForceDeleteArquivado no Service.
+  - Funcionalidade exclusiva para o perfil ADMIN que permite excluir permanentemente cursos que já estavam na lixeira (Arquivados).
 
 ## Melhorias 
 
@@ -155,6 +162,8 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
 -Certificados automáticos : gerar PDF (pdf-lib) ao atingir progressoCurso 100%, salvando em Cloud Storage e registrando a matrícula com endpoint GET /cursos/:courseId/certificado.(Vai precisar fazer  upgrade para plano Blaze )
 - Integração completa com o frontend Evereste Academy (Angular).
 - Certificados automáticos : gerar PDF (pdf-lib) ao atingir progressoCurso 100%, salvando em Cloud Storage e registrando a matrícula com endpoint GET /cursos/:courseId/     certificado.(Vai precisar fazer  upgrade para plano Blaze )
+-  Inteligência Artificial (Diferencial Competitivo)
+-  Área Social (Comunidade)
 
 
 
