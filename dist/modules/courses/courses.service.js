@@ -410,21 +410,20 @@ let CoursesService = CoursesService_1 = class CoursesService {
                 message: 'Usuário já está matriculado neste curso',
             };
         }
-        const courseDoc = await this.firestore
-            .collection(this.cursosCollection)
-            .doc(courseId)
-            .get();
-        if (!courseDoc.exists) {
+        const allCoursesSnap = await this.firestore.collectionGroup('Cursos').get();
+        const courseDoc = allCoursesSnap.docs.find(doc => doc.id === courseId);
+        if (!courseDoc) {
             throw new common_1.NotAcceptableException('Curso não encontrado');
         }
         const courseData = courseDoc.data();
+        if (courseData.deleted) {
+            throw new common_1.NotAcceptableException('Este curso não está disponível para matrículas');
+        }
         const courseTitle = courseData.titulo ?? courseData.nome ?? courseData.title;
         const instrutorUid = courseData.ownerUid;
         const aluno = await this.firebaseAdminService.getUserByUid(userUid);
         const instrutor = await this.firebaseAdminService.getUserByUid(instrutorUid);
-        const aulasSnap = await this.firestore
-            .collection(this.cursosCollection)
-            .doc(courseId)
+        const aulasSnap = await courseDoc.ref
             .collection(this.aulasSubCollection)
             .get();
         const totalAulas = aulasSnap.size;
@@ -442,6 +441,7 @@ let CoursesService = CoursesService_1 = class CoursesService {
             notaFinalCurso: null,
             notaAtividades: 0,
             notaProvas: 0,
+            deleted: false,
             createdAt: new Date(),
         };
         Object.keys(payload).forEach((k) => payload[k] === undefined && delete payload[k]);
@@ -449,12 +449,15 @@ let CoursesService = CoursesService_1 = class CoursesService {
             .collection(this.matriculasCollection)
             .add(payload);
         try {
-            const tokenSnap = await this.firestore.collection('UserNotificationTokens').doc(userUid).get();
+            const tokenSnap = await this.firestore
+                .collection('UserNotificationTokens')
+                .doc(userUid)
+                .get();
             const token = tokenSnap.data()?.token;
             if (token) {
                 await this.notificaçãoService.sendToToken(token, {
-                    title: 'matricula confirmada',
-                    body: `Você foi matriculado no curso ${courseId}`,
+                    title: 'Matrícula confirmada',
+                    body: `Você foi matriculado no curso ${courseTitle}`,
                     data: { courseId },
                 });
             }
@@ -468,24 +471,21 @@ let CoursesService = CoursesService_1 = class CoursesService {
         const matriculaSnap = await this.firestore
             .collection(this.matriculasCollection)
             .where('userUid', '==', userUid)
-            .where('courseId', '==', courseId).where('deleted', '!=', true)
+            .where('courseId', '==', courseId)
+            .where('deleted', '!=', true)
             .limit(1)
             .get();
         if (matriculaSnap.empty) {
             throw new common_1.NotAcceptableException('Você não está matriculado neste curso');
         }
         const matriculaData = matriculaSnap.docs[0].data();
-        const courseDoc = await this.firestore
-            .collection(this.cursosCollection)
-            .doc(courseId)
-            .get();
-        if (!courseDoc.exists) {
+        const allCoursesSnap = await this.firestore.collectionGroup('Cursos').get();
+        const courseDoc = allCoursesSnap.docs.find(doc => doc.id === courseId);
+        if (!courseDoc) {
             throw new common_1.NotAcceptableException('Curso não encontrado');
         }
         const courseData = courseDoc.data();
-        const aulasSnap = await this.firestore
-            .collection(this.cursosCollection)
-            .doc(courseId)
+        const aulasSnap = await courseDoc.ref
             .collection(this.aulasSubCollection)
             .orderBy('ordem')
             .get();
@@ -507,7 +507,7 @@ let CoursesService = CoursesService_1 = class CoursesService {
         return {
             curso: {
                 id: courseId,
-                titulo: courseData.title,
+                titulo: courseData.title ?? courseData.nome ?? courseData.titulo,
                 progresso: matriculaData.progressoCurso ?? 0,
                 totalAulas: matriculaData.totalAulas ?? aulas.length,
                 aulasConcluidas: matriculaData.aulasConcluidas ?? 0,

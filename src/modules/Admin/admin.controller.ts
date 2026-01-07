@@ -75,7 +75,7 @@ export class AdminController {
     return this.adminService.getDashboard();
   }
   
-  @Delete(':id/arquivados/admin/definitivo')
+  @Delete(':id/arquivados/definitivo')
   @roles('ADMIN')
   async deleteArquivadosDefinitivos(@Req() req:AuthRequest,@Param('id') id:string){
     return this.adminService.deletaCursoArquivado(id,req.user.uid,req.user.role)

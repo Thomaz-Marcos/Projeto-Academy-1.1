@@ -162,8 +162,9 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
 -Certificados automáticos : gerar PDF (pdf-lib) ao atingir progressoCurso 100%, salvando em Cloud Storage e registrando a matrícula com endpoint GET /cursos/:courseId/certificado.(Vai precisar fazer  upgrade para plano Blaze )
 - Integração completa com o frontend Evereste Academy (Angular).
 - Certificados automáticos : gerar PDF (pdf-lib) ao atingir progressoCurso 100%, salvando em Cloud Storage e registrando a matrícula com endpoint GET /cursos/:courseId/     certificado.(Vai precisar fazer  upgrade para plano Blaze )
--  Inteligência Artificial (Diferencial Competitivo)
--  Área Social (Comunidade)
+- Gerado de Quiz para o instrutor (IA)
+- Tutor IA por curso
+- Área Social (Comunidade)
 
 
 
