@@ -10,6 +10,7 @@ import { CreateProvaDto, CreateQuestaoProvaDto, UpdateProvaDto } from './dto/pro
 import { ResponderProvaDto } from './dto/responder-prova.dto';
 import { NotificaçãoService } from '../notificação/notificaçao.service';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { CreateComentarioDto, UpdateComentarioDto } from './dto/comentarios.dto';
 export declare class CoursesService {
     private readonly firebaseAdminService;
     private readonly notificaçãoService;
@@ -25,9 +26,14 @@ export declare class CoursesService {
     private readonly respostasProvasCollection;
     private readonly arquivadosCollection;
     private readonly materiasCollection;
+    private readonly comentariosSubCollection;
+    private readonly avaliacaoSubColletction;
     constructor(firebaseAdminService: FirebaseAdminService, notificaçãoService: NotificaçãoService, eventEmitter2: EventEmitter2);
     private get firestore();
     private sanitizeCurso;
+    private getComentariosCollection;
+    private getAvaliacoesCollection;
+    private atualizarMediaAvaliacoes;
     createCourses(ownerUid: string, data: createCoursesDto): Promise<any>;
     getCoursesByuser(userUid: string): Promise<{
         id: string;
@@ -45,7 +51,8 @@ export declare class CoursesService {
         sucesso: boolean;
         message: string;
     }>;
-    deletaCursoArquivado(courseId: string, ownerUid: string, role: Role): Promise<{
+    private deletaCursoArquivado;
+    adminForceDeleteArquivado(courseId: string, adminUid: string, role: Role): Promise<{
         sucesso: boolean;
         message: string;
     }>;
@@ -228,5 +235,17 @@ export declare class CoursesService {
     renomearMateria(nomeAtual: string, novoNome: string): Promise<{
         success: boolean;
         message: string;
+    }>;
+    criaComentario(userUid: string, data: CreateComentarioDto): Promise<any>;
+    getComentarios(courseId: string, aulaId?: string, limit?: number): Promise<{
+        id: string;
+    }[]>;
+    editarComentario(courseId: string, aulaId: string | null, comentarioId: string, userUid: string, data: UpdateComentarioDto): Promise<{
+        comentario: string;
+        avaliação?: number;
+        id: string;
+    }>;
+    deletaComentario(courseId: string, aulaId: string | null, comentarioId: string, userUid: string, role: string): Promise<{
+        sucesso: boolean;
     }>;
 }

@@ -20,7 +20,7 @@ export class AdminService {
 
     async deletaCursoArquivado(courseId: string, ownerUid: string, role: Role){
       this.logger.log(`Admin Solicitou exclusão definitiva do curso: ${courseId} -> ${ownerUid}`)
-      return this.coursesService.deletaCursoArquivado(courseId,ownerUid,role)
+      return this.coursesService.adminForceDeleteArquivado(courseId,ownerUid,role)
     }
 
     async getDashboard() {
@@ -81,4 +81,7 @@ export class AdminService {
             timestamp: new Date().toISOString(),
         };
     }
+
+
+    async mudarCurso(courseId:string,){}
 }

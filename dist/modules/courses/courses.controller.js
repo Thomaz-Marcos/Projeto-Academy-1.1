@@ -31,6 +31,7 @@ const Aulas_completas_guard_1 = require("./gurards/Aulas-completas.guard");
 const prova_liberada_guard_1 = require("./gurards/prova-liberada.guard");
 const swagger_1 = require("@nestjs/swagger");
 const public_decorator_1 = require("../auth/public.decorator");
+const comentarios_dto_1 = require("./dto/comentarios.dto");
 let CoursesController = CoursesController_1 = class CoursesController {
     coursesService;
     Logger;
@@ -187,6 +188,28 @@ let CoursesController = CoursesController_1 = class CoursesController {
     }
     async getCursosPorMateria(materia) {
         return this.coursesService.getCoursesByMateria(materia);
+    }
+    async criaComentario(req, body) {
+        const user = req.user;
+        return this.coursesService.criaComentario(user.uid, body);
+    }
+    async getComentariosCurso(courseId, limit) {
+        return this.coursesService.getComentarios(courseId, undefined, limit);
+    }
+    async getComentariosAula(courseId, aulaId, limit) {
+        return this.coursesService.getComentarios(courseId, aulaId, limit);
+    }
+    async editarComentarioCurso(req, courseId, comentarioId, body) {
+        return this.coursesService.editarComentario(courseId, null, comentarioId, req.user.uid, body);
+    }
+    async editarComentarioAula(req, courseId, aulaId, comentarioId, body) {
+        return this.coursesService.editarComentario(courseId, aulaId, comentarioId, req.user.uid, body);
+    }
+    async deltaComentarioCurso(req, courseId, comentarioId) {
+        return this.coursesService.deletaComentario(courseId, null, comentarioId, req.user.uid, req.user.role);
+    }
+    async deletaComentarioAula(req, courseId, aulaId, comentarioId) {
+        return this.coursesService.deletaComentario(courseId, aulaId, comentarioId, req.user.uid, req.user.role);
     }
 };
 exports.CoursesController = CoursesController;
@@ -550,6 +573,78 @@ __decorate([
     __metadata("design:paramtypes", [String]),
     __metadata("design:returntype", Promise)
 ], CoursesController.prototype, "getCursosPorMateria", null);
+__decorate([
+    (0, common_1.Post)('comentarios'),
+    (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, comentarios_dto_1.CreateComentarioDto]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "criaComentario", null);
+__decorate([
+    (0, common_1.Get)(':courseId/comentarios'),
+    (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Param)('courseId')),
+    __param(1, (0, common_1.Query)('limit')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Number]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "getComentariosCurso", null);
+__decorate([
+    (0, common_1.Get)(':courseId/aulas/:aulaId/comentatrios'),
+    (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Param)('courseId')),
+    __param(1, (0, common_1.Param)('aulaId')),
+    __param(2, (0, common_1.Query)('limit')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String, Number]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "getComentariosAula", null);
+__decorate([
+    (0, common_1.Patch)(':courseId/comentarios/:id'),
+    (0, roles_decorator_1.roles)('Estudante'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __param(2, (0, common_1.Param)('id')),
+    __param(3, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, comentarios_dto_1.UpdateComentarioDto]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "editarComentarioCurso", null);
+__decorate([
+    (0, common_1.Patch)(':courseId/aulas/:aulasId/comentarios/:id'),
+    (0, roles_decorator_1.roles)('Estudante'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __param(2, (0, common_1.Param)('aulaId')),
+    __param(3, (0, common_1.Param)('id')),
+    __param(4, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, String, comentarios_dto_1.UpdateComentarioDto]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "editarComentarioAula", null);
+__decorate([
+    (0, common_1.Delete)(':courseId/comentarios/id'),
+    (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __param(2, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "deltaComentarioCurso", null);
+__decorate([
+    (0, common_1.Delete)(':courseId/aulas/:aulasId/comentarios/:id'),
+    (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __param(2, (0, common_1.Param)('aulaId')),
+    __param(3, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, String]),
+    __metadata("design:returntype", Promise)
+], CoursesController.prototype, "deletaComentarioAula", null);
 exports.CoursesController = CoursesController = CoursesController_1 = __decorate([
     (0, swagger_1.ApiBearerAuth)(),
     (0, common_1.UseGuards)(firestore_auth_guard_1.FirebaseAuthGuard, roles_guard_1.RolesGuard),

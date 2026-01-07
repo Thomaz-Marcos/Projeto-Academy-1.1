@@ -31,6 +31,8 @@ import { StorageController } from './../storage/storage.controller';
 import { ApiBearerAuth,ApiTags } from '@nestjs/swagger';
 import{AuthGuard} from '@nestjs/passport';
 import { Public } from '../auth/public.decorator';
+import { CreateComentarioDto, UpdateComentarioDto } from './dto/comentarios.dto';
+import { ServerResponse } from 'http';
 
 interface AuthRequest extends Request {
   user: { uid: string; [key: string]: any };
@@ -425,4 +427,50 @@ async getmaterias(){
 async getCursosPorMateria(@Param('materia') materia:string){
   return this.coursesService.getCoursesByMateria(materia);
 }
+
+@Post('comentarios')
+@roles('Estudante','Instrutor','ADMIN')
+async criaComentario(@Req() req:AuthRequest,@Body() body:CreateComentarioDto){
+  const user = req.user;
+  return this.coursesService.criaComentario(user.uid,body)
+}
+
+@Get(':courseId/comentarios')
+@roles('Estudante','Instrutor','ADMIN')
+async getComentariosCurso(@Param('courseId') courseId:string,@Query('limit') limit?: number){
+  return this.coursesService.getComentarios(courseId,undefined,limit);
+}
+
+@Get(':courseId/aulas/:aulaId/comentatrios')
+@roles('Estudante','Instrutor','ADMIN')
+async getComentariosAula(@Param('courseId') courseId:string,@Param('aulaId') aulaId:string,@Query('limit') limit?:number){
+  return this.coursesService.getComentarios(courseId,aulaId,limit);
+}
+
+@Patch(':courseId/comentarios/:id')
+@roles('Estudante')
+async editarComentarioCurso(@Req()req:AuthRequest,@Param('courseId') courseId:string,@Param('id') 
+comentarioId:string,@Body() body:UpdateComentarioDto)
+{ return this.coursesService.editarComentario(courseId,null,comentarioId,req.user.uid,body);
+
+}
+
+@Patch(':courseId/aulas/:aulasId/comentarios/:id')
+@roles('Estudante')
+async editarComentarioAula(@Req() req:AuthRequest,@Param('courseId') courseId:string,@Param('aulaId') aulaId:string,@Param('id') comentarioId:string,
+@Body() body:UpdateComentarioDto){
+  return this.coursesService.editarComentario(courseId,aulaId,comentarioId,req.user.uid,body);
+}
+@Delete(':courseId/comentarios/id')
+@roles('Estudante','Instrutor','ADMIN')
+async deltaComentarioCurso(@Req() req:AuthRequest,@Param('courseId') courseId:string,@Param('id') comentarioId:string){
+  return this.coursesService.deletaComentario(courseId,null,comentarioId,req.user.uid,req.user.role);
+}
+
+@Delete(':courseId/aulas/:aulasId/comentarios/:id')
+@roles('Estudante','Instrutor','ADMIN')
+async deletaComentarioAula(@Req() req:AuthRequest,@Param('courseId') courseId:string,@Param('aulaId') aulaId:string,@Param('id') comentarioId:string){
+  return this.coursesService.deletaComentario(courseId,aulaId,comentarioId,req.user.uid,req.user.role);
+}
+
 }

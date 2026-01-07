@@ -28,7 +28,7 @@ let AdminService = AdminService_1 = class AdminService {
     }
     async deletaCursoArquivado(courseId, ownerUid, role) {
         this.logger.log(`Admin Solicitou exclusão definitiva do curso: ${courseId} -> ${ownerUid}`);
-        return this.coursesService.deletaCursoArquivado(courseId, ownerUid, role);
+        return this.coursesService.adminForceDeleteArquivado(courseId, ownerUid, role);
     }
     async getDashboard() {
         const firestore = this.firebaseAdmin.getFirebase();
@@ -73,6 +73,7 @@ let AdminService = AdminService_1 = class AdminService {
             timestamp: new Date().toISOString(),
         };
     }
+    async mudarCurso(courseId) { }
 };
 exports.AdminService = AdminService;
 exports.AdminService = AdminService = AdminService_1 = __decorate([

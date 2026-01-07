@@ -8,6 +8,7 @@ import { CreateAtividadeDto, UpdateAtividadeDto } from './dto/create-atividade.d
 import { ResponderAtividadeDto } from './dto/responde-atvidade.dto';
 import { CreateProvaDto, CreateQuestaoProvaDto, UpdateProvaDto } from './dto/prova.dto';
 import { ResponderProvaDto } from './dto/responder-prova.dto';
+import { CreateComentarioDto, UpdateComentarioDto } from './dto/comentarios.dto';
 interface AuthRequest extends Request {
     user: {
         uid: string;
@@ -206,5 +207,28 @@ export declare class CoursesController {
     getCursosPorMateria(materia: string): Promise<{
         id: string;
     }[]>;
+    criaComentario(req: AuthRequest, body: CreateComentarioDto): Promise<any>;
+    getComentariosCurso(courseId: string, limit?: number): Promise<{
+        id: string;
+    }[]>;
+    getComentariosAula(courseId: string, aulaId: string, limit?: number): Promise<{
+        id: string;
+    }[]>;
+    editarComentarioCurso(req: AuthRequest, courseId: string, comentarioId: string, body: UpdateComentarioDto): Promise<{
+        comentario: string;
+        avaliação?: number;
+        id: string;
+    }>;
+    editarComentarioAula(req: AuthRequest, courseId: string, aulaId: string, comentarioId: string, body: UpdateComentarioDto): Promise<{
+        comentario: string;
+        avaliação?: number;
+        id: string;
+    }>;
+    deltaComentarioCurso(req: AuthRequest, courseId: string, comentarioId: string): Promise<{
+        sucesso: boolean;
+    }>;
+    deletaComentarioAula(req: AuthRequest, courseId: string, aulaId: string, comentarioId: string): Promise<{
+        sucesso: boolean;
+    }>;
 }
 export {};

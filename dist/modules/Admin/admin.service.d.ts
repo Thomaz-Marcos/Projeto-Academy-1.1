@@ -32,4 +32,5 @@ export declare class AdminService {
         };
         timestamp: string;
     }>;
+    mudarCurso(courseId: string): Promise<void>;
 }

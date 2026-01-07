@@ -12,6 +12,8 @@ import { ResponderProvaDto } from './dto/responder-prova.dto';
 import { NotificaçãoService } from '../notificação/notificaçao.service';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { DocumentData, DocumentSnapshot, QueryDocumentSnapshot } from 'firebase-admin/firestore';
+import { CreateComentarioDto, UpdateComentarioDto } from './dto/comentarios.dto';
+import { ApiQuery } from '@nestjs/swagger';
 
 @Injectable()
 export class CoursesService {
@@ -26,6 +28,8 @@ export class CoursesService {
   private readonly respostasProvasCollection = 'Respontas de provas';
   private readonly arquivadosCollection = 'Arquivados';
   private readonly materiasCollection = 'Materia';
+  private readonly comentariosSubCollection = 'Comentarios';
+  private readonly avaliacaoSubColletction = 'Avaliacoes';
 
   constructor(private readonly firebaseAdminService: FirebaseAdminService,
     private readonly notificaçãoService : NotificaçãoService,
@@ -48,9 +52,73 @@ private sanitizeCurso(snap: DocumentSnapshot | QueryDocumentSnapshot): any {
       : 'Geral',
     ...publicData
   };
-}
 
   
+}
+private getComentariosCollection(courseId:string,aulaId?:string){
+  if(aulaId){
+    return this.firestore.collection(this.cursosCollection).doc(courseId).
+    collection(this.aulasSubCollection).doc(aulaId).collection(this.comentariosSubCollection);
+  } else {
+    return this.firestore.collection(this.cursosCollection).doc(courseId).collection(this.comentariosSubCollection);
+  }
+}
+
+private getAvaliacoesCollection(courseId:string,aulaId?: string){
+  if(aulaId){
+    return this.firestore.collection(this.cursosCollection).doc(courseId).
+    collection(this.aulasSubCollection).doc(aulaId).collection(this.avaliacaoSubColletction);
+  }else{
+    return this.firestore.collection(this.cursosCollection).doc(courseId).collection(this.avaliacaoSubColletction);
+  }
+}
+
+ private async atualizarMediaAvaliacoes(
+    courseId: string,
+    aulaId: string | undefined,
+    novaNota: number
+  ) {
+    // Define qual documento será atualizado (Curso ou Aula)
+    let docRef: FirebaseFirestore.DocumentReference;
+
+    if (aulaId) {
+      // Atualiza a AULA
+      docRef = this.firestore
+        .collection(this.cursosCollection)
+        .doc(courseId)
+        .collection(this.aulasSubCollection)
+        .doc(aulaId);
+    } else {
+      // Atualiza o CURSO
+      docRef = this.firestore.collection(this.cursosCollection).doc(courseId);
+    }
+
+    await this.firestore.runTransaction(async (transaction) => {
+      const doc = await transaction.get(docRef);
+      if (!doc.exists) return; // Documento não existe mais
+
+      const data = doc.data() as any;
+
+      // Recupera valores atuais (ou inicia com 0)
+      const mediaAtual = data.mediaAvaliacoes || 0;
+      const totalAvaliacoes = data.totalAvaliacoes || 0;
+
+      // Cálculo incremental da nova média
+      // Fórmula: ((média * total) + novaNota) / (total + 1)
+      const novoTotal = totalAvaliacoes + 1;
+      const novaMedia = ((mediaAtual * totalAvaliacoes) + novaNota) / novoTotal;
+
+      // Arredonda para 1 casa decimal (ex: 4.7)
+      const mediaArredondada = Math.round(novaMedia * 10) / 10;
+
+      transaction.update(docRef, {
+        mediaAvaliacoes: mediaArredondada,
+        totalAvaliacoes: novoTotal,
+        updatedAt: new Date(), // Atualiza data de modificação
+      });
+    });
+  }
+
     // Substitua todo o método createCourses por este:
   async createCourses(ownerUid: string, data: createCoursesDto) {
     const { Materia, ...courseData } = data;
@@ -135,10 +203,6 @@ async updateCourses(id: string, ownerUid: string, data: UpdateCoursesDto, role: 
   const updatedSnap = await docRef.get();
   return this.sanitizeCurso(updatedSnap);
 }
-
-
-
-
 
 
    // Arquiva um curso 
@@ -312,9 +376,7 @@ async updateCourses(id: string, ownerUid: string, data: UpdateCoursesDto, role: 
     return { sucesso: true, message: 'Curso reativado com sucesso!' };
 }
 
-
-
-async deletaCursoArquivado(courseId: string, ownerUid: string, role: Role) {
+ private async deletaCursoArquivado(courseId: string, ownerUid: string, role: Role) {
     this.logger.log(` DELETE ARQUIVADO: ID=${courseId}`);
 
     // O curso está em: Arquivados/[ID]/Cursos/[ID]
@@ -359,6 +421,20 @@ async deletaCursoArquivado(courseId: string, ownerUid: string, role: Role) {
 
     return { sucesso: true, message: 'Curso excluído permanentemente dos arquivos.' };
 }
+
+// Exclusivo para ADMIN limpar cursos arquivados
+async adminForceDeleteArquivado(courseId: string, adminUid: string, role: Role) {
+  
+  // TRAVA DE SEGURANÇA: Só passa se for ADMIN mesmo
+  if (role !== 'ADMIN') {
+    this.logger.warn(`Tentativa de delete não-admin por ${adminUid}`);
+    throw new NotAcceptableException('Apenas Administradores podem deletar cursos arquivados definitivamente.');
+  }
+
+  this.logger.warn(`ADMIN DELETE: Curso ${courseId} sendo apagado por Admin ${adminUid}`);
+  return this.deletaCursoArquivado(courseId, adminUid, role);
+}
+
 
 
       // lista os cursos publicados 
@@ -1815,4 +1891,106 @@ async getBoletimDetalhadoAlunoCurso(userUid:string,courseId:string){
     };
   }
 
+  async criaComentario(userUid:string,data:CreateComentarioDto){
+    const matriculasSnap = await this.firestore.collection(this.matriculasCollection).where('userUid','==',userUid).
+    where('courseId','==',data.courseId).where('deleted','!=',true).limit(1).get();
+
+     if(matriculasSnap.empty){
+      throw new NotAcceptableException('Você não matriculado neste curso');
+     }
+
+     const user = await this.firebaseAdminService.getUserByUid(userUid);
+
+     //Vai decide ser o comentario vai ser sobre a aula ou o curso
+     const isAula = data.targetTyper === 'aula'
+     const aulaId = isAula ? data.targetId : undefined;
+  
+     let notaParaSalva : number |null = null;
+
+     if(data.avaliação){
+      const avaliacoesRef = this.getAvaliacoesCollection(data.courseId,aulaId);
+      const avaliacaoExistente = await avaliacoesRef.doc(userUid).get();
+
+      if(avaliacaoExistente.exists){
+        throw new NotAcceptableException('Você já enviou uma avaliação para este conteúdo.Apenas comentários são permitidos agora.');
+      }else {
+        notaParaSalva = data.avaliação;
+
+        await avaliacoesRef.doc(userUid).set({
+          nota: data.avaliação,
+          createdAt : new Date(),
+          username : user.displayName
+        });
+        await this.atualizarMediaAvaliacoes(data.courseId,aulaId,data.avaliação);
+      }
+    }
+      const comentariosRef = this.getComentariosCollection(data.courseId,aulaId);
+      const payload: any = {
+        userUid,
+        userName: user.displayName ?? user.email,
+        userPhoto: user.photoURL ?? null,
+        comentario : data.comentario,
+        avaliacao : notaParaSalva,
+        targetTyper : data.targetTyper,
+        createdAt : new Date(),
+        updatedAt: new Date(),
+        isEdited : false,
+        deleted: false,
+      };
+      Object.keys(payload).forEach(k => payload[k] === undefined && delete payload[k]);
+
+      const docRef = await comentariosRef.add(payload);
+      return {id:docRef.id,...payload};
+  }
+
+  async getComentarios(courseId:string,aulaId?:string,limit:number = 20){
+    const comentariosRef = this.getComentariosCollection(courseId,aulaId);
+
+    const snap = await comentariosRef.where('deleted','==',false).orderBy('createdAt','desc').
+    limit(limit).get();
+
+    return snap.docs.map(doc =>({
+      id: doc.id,
+      ...doc.data()
+    }));
+  }
+
+   async editarComentario(courseId:string,aulaId:string | null,comentarioId:string,userUid:string,data:UpdateComentarioDto){
+    const comentariosRef = this.getComentariosCollection(courseId,aulaId || undefined);
+
+    const docRef = comentariosRef.doc(comentarioId);
+    const doc  = await docRef.get();
+
+    if(!doc.exists) throw new NotAcceptableException('Comentários não encontrado')
+
+    if(doc.data()?.userUid !== userUid){
+      throw new NotAcceptableException('Sem permissão');
+    }
+
+    await docRef.update({
+      ...data,
+      updatedAt : new Date(),
+      isEdited: true
+    });
+    return {id:comentarioId,...data};
+   }
+
+   async deletaComentario(courseId:string,aulaId:string | null,comentarioId:string,userUid:string,role:string){
+    const comentariosRef = this.getComentariosCollection(courseId,aulaId || undefined);
+    
+    const docRef = comentariosRef.doc(comentarioId);
+    const doc  = await docRef.get();
+
+    if(!doc.exists) throw new NotAcceptableException('Comentários não encontrado')
+
+    if(doc.data()?.userUid !== userUid){
+      throw new NotAcceptableException('Sem permissão');
+    }
+
+    await docRef.update({
+      deleted: true , deletedAt : new Date()
+    });
+    return {sucesso: true};
+   }
+    
 }
