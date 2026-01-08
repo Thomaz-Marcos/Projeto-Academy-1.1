@@ -60,7 +60,10 @@ let AdminController = class AdminController {
         return this.adminService.deletaCursoArquivado(id, req.user.uid, req.user.role);
     }
     async renomearmateria(nomeAual, novoNome) {
-        return this.adminService.renomearMateria(nomeAual, novoNome);
+        return this.adminService.moveMateria(nomeAual, novoNome);
+    }
+    async deleteMateria(req, id) {
+        return this.adminService.deleteMateriaCompleta(id, req.user.role);
     }
 };
 exports.AdminController = AdminController;
@@ -138,6 +141,14 @@ __decorate([
     __metadata("design:paramtypes", [String, String]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "renomearmateria", null);
+__decorate([
+    (0, common_1.Delete)('materias/:id'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "deleteMateria", null);
 exports.AdminController = AdminController = __decorate([
     (0, common_1.UseGuards)(firestore_auth_guard_1.FirebaseAuthGuard, roles_guard_1.RolesGuard),
     (0, common_1.Controller)('admin'),

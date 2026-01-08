@@ -3,7 +3,6 @@ import { createCoursesDto } from './dto/create-courses.dto';
 import { UpdateCoursesDto } from './dto/update-courses.dto';
 import { Role } from './../auth/roles.decorator';
 import { createAulasDto } from './dto/createaulas';
-import { updateAulaDto } from './dto/update-aulas.dto';
 import { CreateAtividadeDto, UpdateAtividadeDto } from './dto/create-atividade.dto';
 import { ResponderAtividadeDto } from './dto/responde-atvidade.dto';
 import { CreateProvaDto, CreateQuestaoProvaDto, UpdateProvaDto } from './dto/prova.dto';
@@ -38,7 +37,10 @@ export declare class CoursesService {
     getCoursesByuser(userUid: string): Promise<{
         id: string;
     }[]>;
-    updateCourses(id: string, ownerUid: string, data: UpdateCoursesDto, role: Role): Promise<any>;
+    updateCourses(courseId: string, ownerUid: string, data: UpdateCoursesDto, role: Role): Promise<{
+        id: string;
+        message: string;
+    }>;
     arquivaCourses(instrutorUid: string, courseId: string, role: Role): Promise<{
         sucesso: boolean;
         message: string;
@@ -98,11 +100,12 @@ export declare class CoursesService {
             criadaEm: any;
         }[];
     }>;
-    createAulas(instrutorUid: string, courseId: string, data: createAulasDto): Promise<{
+    createAulas(instrutorUid: string, userRole: string, courseId: string, data: createAulasDto): Promise<{
         id: string;
     }>;
-    updateAula(instrutorUId: string, courseId: string, aulaId: string, data: updateAulaDto): Promise<{
+    updateAula(courseId: string, aulaId: string, data: any, ownerUid: string, role: string): Promise<{
         id: string;
+        message: string;
     }>;
     concluirAula(userUid: string, courseId: string, aulaId: string): Promise<{
         sucesso: boolean;
@@ -117,8 +120,9 @@ export declare class CoursesService {
         totalAulas: any;
         mensagem?: undefined;
     }>;
-    deletaAula(instrutorUId: string, courseId: string, aulaId: string, body: updateAulaDto): Promise<{
-        sucesso: string;
+    deletaAula(instrutorUId: string, role: string, courseId: string, aulaId: string): Promise<{
+        sucesso: boolean;
+        mensagem: string;
     }>;
     createAtividade(instrutorUId: string, courseId: string, aulaId: string, data: CreateAtividadeDto): Promise<{
         id: string;
@@ -134,9 +138,7 @@ export declare class CoursesService {
         atividades: any[];
     }>;
     responderAtividade(userUid: string, courseId: string, aulaId: string, atividadeId: string, data: ResponderAtividadeDto): Promise<any>;
-    createProva(instrutorUid: string, courseId: string, data: CreateProvaDto): Promise<{
-        id: string;
-    }>;
+    createProva(instrutorUid: string, courseId: string, data: CreateProvaDto): Promise<any>;
     CreateQuestaoProva(instrutorUid: string, courseId: string, provaId: string, data: CreateQuestaoProvaDto): Promise<{
         id: string;
     }>;
@@ -232,9 +234,13 @@ export declare class CoursesService {
     getCoursesByMateria(materia: string): Promise<{
         id: string;
     }[]>;
-    renomearMateria(nomeAtual: string, novoNome: string): Promise<{
+    moveCurso(nomeAtual: string, novoNome: string): Promise<{
         success: boolean;
         message: string;
+    }>;
+    renomearMateria(materiaId: string, novoNome: string): Promise<{
+        sucesso: boolean;
+        mensagem: string;
     }>;
     criaComentario(userUid: string, data: CreateComentarioDto): Promise<any>;
     getComentarios(courseId: string, aulaId?: string, limit?: number): Promise<{

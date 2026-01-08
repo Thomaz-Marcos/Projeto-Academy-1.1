@@ -28,12 +28,10 @@ export class CoursesInstructorController {
   async create(@Req() req: AuthRequest, @Body() body: createCoursesDto) {
     return this.coursesService.createCourses(req.user.uid, body);
   }
-
   @Patch(':id')
   async update(@Req() req: AuthRequest, @Param('id') id: string, @Body() body: UpdateCoursesDto) {
     return this.coursesService.updateCourses(id, req.user.uid, body, req.user.role as any);
   }
-
   @Delete(':id')
   async remove(@Req() req: AuthRequest, @Param('id') id: string) {
     return this.coursesService.deletaCourses(id, req.user.uid, req.user.role as any);
@@ -43,16 +41,26 @@ export class CoursesInstructorController {
   async arquivaCourse(@Req() req: AuthRequest, @Param('id') id: string) {
     return this.coursesService.arquivaCourses(req.user.uid, id, req.user.role as any);
   }
+  
+   @Patch(':id/reativar')
+  async reativaCourse(@Req() req: AuthRequest, @Param('id') id: string) {
+    return this.coursesService.reativaCourse(id, req.user.uid, req.user.role as any);
+  }
 
   // --- GESTÃO DE AULAS ---
   @Post(':id/aulas')
   async createAula(@Req() req: AuthRequest, @Param('id') courseId: string, @Body() body: createAulasDto) {
-    return this.coursesService.createAulas(req.user.uid, courseId, body);
+    return this.coursesService.createAulas(req.user.uid,req.user.role as any,courseId,body);
+  }
+
+  @Delete(':courseId/aulas/:aulaId')
+  async deleteAula(@Req() req:AuthRequest,@Param('courseId') courseId:string,@Param('aulaId') aulaId:string){
+     return this.coursesService.deletaAula(req.user.uid,req.user.role,courseId,aulaId);
   }
 
   @Patch(':courseId/aulas/:aulaId')
   async updateAula(@Req() req: AuthRequest, @Param('courseId') courseId: string, @Param('aulaId') aulaId: string, @Body() body: updateAulaDto) {
-    return this.coursesService.updateAula(req.user.uid, courseId, aulaId, body);
+    return this.coursesService.updateAula(courseId,aulaId,body,req.user.uid,req.user.role);
   }
 
   // --- GESTÃO DE PROVAS ---
@@ -77,3 +85,5 @@ export class CoursesInstructorController {
     return this.coursesService.getAlunosDoCurso(req.user.uid, courseId);
   }
 }
+
+

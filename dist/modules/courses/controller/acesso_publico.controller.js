@@ -44,12 +44,14 @@ __decorate([
 ], CoursesPublicController.prototype, "getCursosDisponiveis", null);
 __decorate([
     (0, common_1.Get)('materias/todas'),
+    (0, public_decorator_1.Public)(),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", Promise)
 ], CoursesPublicController.prototype, "getmaterias", null);
 __decorate([
     (0, common_1.Get)('materias/:materia'),
+    (0, public_decorator_1.Public)(),
     __param(0, (0, common_1.Param)('materia')),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [String]),

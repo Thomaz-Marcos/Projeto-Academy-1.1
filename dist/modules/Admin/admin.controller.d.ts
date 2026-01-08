@@ -71,4 +71,7 @@ export declare class AdminController {
         success: boolean;
         message: string;
     }>;
+    deleteMateria(req: AuthRequest, id: string): Promise<{
+        message: string;
+    }>;
 }

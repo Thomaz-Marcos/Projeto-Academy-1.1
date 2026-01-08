@@ -41,11 +41,17 @@ let CoursesInstructorController = class CoursesInstructorController {
     async arquivaCourse(req, id) {
         return this.coursesService.arquivaCourses(req.user.uid, id, req.user.role);
     }
+    async reativaCourse(req, id) {
+        return this.coursesService.reativaCourse(id, req.user.uid, req.user.role);
+    }
     async createAula(req, courseId, body) {
-        return this.coursesService.createAulas(req.user.uid, courseId, body);
+        return this.coursesService.createAulas(req.user.uid, req.user.role, courseId, body);
+    }
+    async deleteAula(req, courseId, aulaId) {
+        return this.coursesService.deletaAula(req.user.uid, req.user.role, courseId, aulaId);
     }
     async updateAula(req, courseId, aulaId, body) {
-        return this.coursesService.updateAula(req.user.uid, courseId, aulaId, body);
+        return this.coursesService.updateAula(courseId, aulaId, body, req.user.uid, req.user.role);
     }
     async createProva(req, courseId, body) {
         return this.coursesService.createProva(req.user.uid, courseId, body);
@@ -95,6 +101,14 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], CoursesInstructorController.prototype, "arquivaCourse", null);
 __decorate([
+    (0, common_1.Patch)(':id/reativar'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], CoursesInstructorController.prototype, "reativaCourse", null);
+__decorate([
     (0, common_1.Post)(':id/aulas'),
     __param(0, (0, common_1.Req)()),
     __param(1, (0, common_1.Param)('id')),
@@ -103,6 +117,15 @@ __decorate([
     __metadata("design:paramtypes", [Object, String, createaulas_1.createAulasDto]),
     __metadata("design:returntype", Promise)
 ], CoursesInstructorController.prototype, "createAula", null);
+__decorate([
+    (0, common_1.Delete)(':courseId/aulas/:aulaId'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __param(2, (0, common_1.Param)('aulaId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String]),
+    __metadata("design:returntype", Promise)
+], CoursesInstructorController.prototype, "deleteAula", null);
 __decorate([
     (0, common_1.Patch)(':courseId/aulas/:aulaId'),
     __param(0, (0, common_1.Req)()),

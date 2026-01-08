@@ -5,8 +5,10 @@ export declare class AdminService {
     private readonly firebaseAdmin;
     private readonly coursesService;
     private readonly logger;
+    private readonly materiasCollection;
     constructor(firebaseAdmin: FirebaseAdminService, coursesService: CoursesService);
-    renomearMateria(nomeAtual: string, novoNome: string): Promise<{
+    private get db();
+    moveMateria(nomeAtual: string, novoNome: string): Promise<{
         success: boolean;
         message: string;
     }>;
@@ -14,6 +16,11 @@ export declare class AdminService {
         sucesso: boolean;
         message: string;
     }>;
+    deleteMateriaCompleta(materiaId: string, userRole: string): Promise<{
+        message: string;
+    }>;
+    private deleteCursoRecursivo;
+    private deleteSubCollection;
     getDashboard(): Promise<{
         totalMatriculas: number;
         cursosPopulares: {

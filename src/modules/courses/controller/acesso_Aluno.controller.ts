@@ -14,7 +14,6 @@ import { ProvaLiberadaGuard } from '../gurards/prova-liberada.guard';
 interface AuthRequest extends Request {
   user: { uid: string; role: string; [key: string]: any };
 }
-
 @ApiTags('Cursos - Área do Aluno')
 @ApiBearerAuth()
 @UseGuards(FirebaseAuthGuard, RolesGuard)

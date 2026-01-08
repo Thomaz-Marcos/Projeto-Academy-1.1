@@ -18,20 +18,75 @@ let AdminService = AdminService_1 = class AdminService {
     firebaseAdmin;
     coursesService;
     logger = new common_1.Logger(AdminService_1.name);
+    materiasCollection = 'Materia';
     constructor(firebaseAdmin, coursesService) {
         this.firebaseAdmin = firebaseAdmin;
         this.coursesService = coursesService;
     }
-    async renomearMateria(nomeAtual, novoNome) {
+    get db() {
+        return this.firebaseAdmin.getFirebase();
+    }
+    async moveMateria(nomeAtual, novoNome) {
         this.logger.log(`Admin solicitou renomeação: ${nomeAtual} -> ${novoNome}`);
-        return this.coursesService.renomearMateria(nomeAtual, novoNome);
+        return this.coursesService.moveCurso(nomeAtual, novoNome);
     }
     async deletaCursoArquivado(courseId, ownerUid, role) {
         this.logger.log(`Admin Solicitou exclusão definitiva do curso: ${courseId} -> ${ownerUid}`);
         return this.coursesService.adminForceDeleteArquivado(courseId, ownerUid, role);
     }
+    async deleteMateriaCompleta(materiaId, userRole) {
+        if (userRole !== 'ADMIN') {
+            throw new common_1.NotAcceptableException('Apenas Administradores podem executar esta ação.');
+        }
+        const materiaRef = this.db.collection(this.materiasCollection).doc(materiaId);
+        const materiaSnap = await materiaRef.get();
+        if (!materiaSnap.exists) {
+            throw new common_1.NotFoundException(`Matéria '${materiaId}' não encontrada.`);
+        }
+        this.logger.warn(`Iniciando exclusão recursiva da matéria: ${materiaId}`);
+        const cursosSnap = await materiaRef.collection('Cursos').get();
+        const deletePromises = cursosSnap.docs.map(cursoDoc => this.deleteCursoRecursivo(cursoDoc.ref));
+        await Promise.all(deletePromises);
+        await materiaRef.delete();
+        this.logger.log(`Matéria ${materiaId} excluída com sucesso.`);
+        return { message: `Matéria '${materiaId}' e todo seu conteúdo foram excluídos.` };
+    }
+    async deleteCursoRecursivo(cursoRef) {
+        const subCollections = ['Aulas', 'Provas', 'Atividades', 'Alunos', 'Certificados'];
+        for (const subColName of subCollections) {
+            const subSnap = await cursoRef.collection(subColName).get();
+            if (!subSnap.empty) {
+                const batch = this.db.batch();
+                let count = 0;
+                if (subColName === 'Aulas') {
+                    for (const aulaDoc of subSnap.docs) {
+                        await this.deleteSubCollection(aulaDoc.ref, 'Atividades');
+                        batch.delete(aulaDoc.ref);
+                        count++;
+                    }
+                }
+                else {
+                    subSnap.docs.forEach(doc => {
+                        batch.delete(doc.ref);
+                        count++;
+                    });
+                }
+                if (count > 0)
+                    await batch.commit();
+            }
+        }
+        await cursoRef.delete();
+    }
+    async deleteSubCollection(parentRef, collectionName) {
+        const snap = await parentRef.collection(collectionName).get();
+        if (!snap.empty) {
+            const batch = this.db.batch();
+            snap.docs.forEach(doc => batch.delete(doc.ref));
+            await batch.commit();
+        }
+    }
     async getDashboard() {
-        const firestore = this.firebaseAdmin.getFirebase();
+        const firestore = this.db;
         const totalMatriculasSnap = await firestore.collection('Matriculas').count().get();
         const totalMatriculas = totalMatriculasSnap.data().count ?? 0;
         const cursosPopularesSnap = await firestore.collectionGroup('Cursos')

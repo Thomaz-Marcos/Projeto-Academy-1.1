@@ -121,8 +121,9 @@ let CoursesService = CoursesService_1 = class CoursesService {
         const docRef = await this.firestore
             .collection(this.materiasCollection)
             .doc(Materia)
-            .collection('Cursos')
+            .collection(this.cursosCollection)
             .add(payload);
+        await docRef.update({ id: docRef.id });
         this.logger.log(`Curso criado ${docRef.id} em ${Materia} por ${ownerUid}`);
         const snap = await docRef.get();
         return this.sanitizeCurso(snap);
@@ -140,18 +141,24 @@ let CoursesService = CoursesService_1 = class CoursesService {
             ...doc.data(),
         }));
     }
-    async updateCourses(id, ownerUid, data, role) {
-        const snapshot = await this.firestore.collectionGroup('Cursos').get();
-        const doc = snapshot.docs.find((d) => d.id === id &&
-            d.data()?.ownerUid === ownerUid &&
-            !d.data()?.deleted);
-        if (!doc) {
-            throw new common_1.NotAcceptableException('Curso não encontrado');
+    async updateCourses(courseId, ownerUid, data, role) {
+        const query = await this.firestore.collectionGroup(this.cursosCollection)
+            .where('id', '==', courseId)
+            .limit(1)
+            .get();
+        if (query.empty) {
+            throw new common_1.NotAcceptableException('Curso não encontrado (Verifique se o índice foi criado no Firebase).');
         }
-        const docRef = doc.ref;
-        await docRef.update({ ...data, updatedAt: new Date() });
-        const updatedSnap = await docRef.get();
-        return this.sanitizeCurso(updatedSnap);
+        const docRef = query.docs[0];
+        const courseData = docRef.data();
+        if (courseData.ownerUid !== ownerUid && role !== 'ADMIN') {
+            throw new common_1.NotAcceptableException('Sem permissão para alterar este curso.');
+        }
+        await docRef.ref.update({
+            ...data,
+            updatedAt: new Date()
+        });
+        return { id: courseId, message: 'Curso atualizado com sucesso' };
     }
     async arquivaCourses(instrutorUid, courseId, role) {
         this.logger.log(`🕵️ DEBUG ARQUIVA: ID=${courseId} | User=${instrutorUid}`);
@@ -516,47 +523,57 @@ let CoursesService = CoursesService_1 = class CoursesService {
             aulas,
         };
     }
-    async createAulas(instrutorUid, courseId, data) {
-        const courseRef = this.firestore.collection(this.cursosCollection).doc(courseId);
-        const courseDoc = await courseRef.get();
-        if (!courseDoc.exists || courseDoc.data()?.ownerUid !== instrutorUid) {
-            throw new common_1.NotAcceptableException('Curso não encontrado para este instrutor');
+    async createAulas(instrutorUid, userRole, courseId, data) {
+        const query = await this.firestore.collectionGroup(this.cursosCollection)
+            .where('id', '==', courseId)
+            .limit(1)
+            .get();
+        if (query.empty) {
+            throw new common_1.NotAcceptableException('Curso não encontrado.');
         }
+        const courseDoc = query.docs[0];
         const courseData = courseDoc.data();
+        if (courseData.ownerUid !== instrutorUid && userRole !== 'ADMIN') {
+            throw new common_1.NotAcceptableException('Sem permissão neste curso.');
+        }
+        const courseRef = courseDoc.ref;
         const totalAulas = courseData.totalAulas ?? 0;
-        const aulasSnap = await courseRef.collection(this.aulasSubCollection).get();
-        const aulasCriadas = aulasSnap.size;
+        const countSnap = await courseRef.collection(this.aulasSubCollection).count().get();
+        const aulasCriadas = countSnap.data().count;
         if (totalAulas > 0 && aulasCriadas >= totalAulas) {
-            throw new common_1.NotAcceptableException('Número máximo de aulas para este curso já foi atingido');
+            throw new common_1.NotAcceptableException('Número máximo de aulas atingido');
         }
         const aulasRef = courseRef.collection(this.aulasSubCollection);
         const payload = { ...data, createdAt: new Date() };
         Object.keys(payload).forEach((k) => payload[k] === undefined && delete payload[k]);
         const docRef = await aulasRef.add(payload);
+        await docRef.update({ id: docRef.id });
         const snap = await docRef.get();
         return { id: docRef.id, ...snap.data() };
     }
-    async updateAula(instrutorUId, courseId, aulaId, data) {
-        const courseDoc = await this.firestore.collection(this.cursosCollection).doc(courseId).get();
-        if (!courseDoc.exists || courseDoc.data()?.ownerUid !== instrutorUId) {
-            throw new common_1.NotAcceptableException('Curso não encontrado para este instrutor');
+    async updateAula(courseId, aulaId, data, ownerUid, role) {
+        const courseQuery = await this.firestore.collectionGroup(this.cursosCollection)
+            .where('id', '==', courseId)
+            .limit(1)
+            .get();
+        if (courseQuery.empty) {
+            throw new common_1.NotFoundException('Curso não encontrado.');
         }
-        const docRef = this.firestore.collection(this.cursosCollection).doc(courseId).collection(this.aulasSubCollection).doc(aulaId);
-        const snap = await docRef.get();
-        if (!snap.exists) {
-            throw new common_1.NotAcceptableException('Aula não encontrada');
+        const courseDoc = courseQuery.docs[0];
+        const courseData = courseDoc.data();
+        if (courseData.ownerUid !== ownerUid && role !== 'ADMIN') {
+            throw new common_1.NotAcceptableException('Sem permissão.');
         }
-        const payload = {
+        const aulaRef = courseDoc.ref.collection(this.aulasSubCollection).doc(aulaId);
+        const aulaSnap = await aulaRef.get();
+        if (!aulaSnap.exists) {
+            throw new common_1.NotFoundException('Aula não encontrada.');
+        }
+        await aulaRef.update({
             ...data,
-            updateAt: new Date(),
-        };
-        Object.keys(payload).forEach((key) => {
-            if (payload[key] === undefined)
-                delete payload[key];
+            updatedAt: new Date()
         });
-        await docRef.update(payload);
-        const updated = await docRef.get();
-        return { id: updated.id, ...updated.data() };
+        return { id: aulaId, message: 'Aula atualizada' };
     }
     async concluirAula(userUid, courseId, aulaId) {
         if (!aulaId || typeof aulaId !== 'string') {
@@ -619,25 +636,23 @@ let CoursesService = CoursesService_1 = class CoursesService {
         }
         return result;
     }
-    async deletaAula(instrutorUId, courseId, aulaId, body) {
-        if (!aulaId || typeof aulaId !== "string") {
-            throw new common_1.NotAcceptableException('Aula inválida');
+    async deletaAula(instrutorUId, role, courseId, aulaId) {
+        const cursoDe = await this.firestore.collectionGroup(this.cursosCollection).where('id', "==", courseId).limit(1).get();
+        if (cursoDe.empty) {
+            throw new common_1.NotAcceptableException('Curso não encontrado.');
         }
-        const courseDoc = await this.firestore.collection(this.cursosCollection).doc(courseId).get();
-        if (!courseDoc.exists || courseDoc.data()?.ownerUid !== instrutorUId) {
-            throw new common_1.NotAcceptableException('Curso não encontrado para este instrutor');
+        const cursoDoc = cursoDe.docs[0];
+        const cursoData = cursoDoc.data();
+        if (cursoData.ownerUid !== instrutorUId && role !== 'ADMIN') {
+            throw new common_1.NotAcceptableException('Sem permissão para deleta esse curso.');
         }
-        const docRef = this.firestore.collection(this.cursosCollection).doc(courseId).collection(this.aulasSubCollection).doc(aulaId);
-        const snap = await docRef.get();
-        if (!snap.exists) {
+        const aulaRef = cursoDoc.ref.collection(this.aulasSubCollection).doc(aulaId);
+        const aulaSnap = await aulaRef.get();
+        if (!aulaSnap.exists) {
             throw new common_1.NotAcceptableException('Aula não encontrada');
         }
-        const data = snap.data();
-        if (!data.deleted) {
-            throw new common_1.NotAcceptableException('Aula precisa estar aquivada antes de ser deletada');
-        }
-        await docRef.delete();
-        return { sucesso: 'Aula deleta' };
+        await aulaRef.delete();
+        return { sucesso: true, mensagem: 'Aula deletada' };
     }
     async createAtividade(instrutorUId, courseId, aulaId, data) {
         const courseRef = this.firestore.collection(this.cursosCollection).doc(courseId);
@@ -824,17 +839,31 @@ let CoursesService = CoursesService_1 = class CoursesService {
         return { id: respRef.id, ...payload };
     }
     async createProva(instrutorUid, courseId, data) {
-        const courseRef = this.firestore.collection(this.cursosCollection).doc(courseId);
-        const courseDoc = await courseRef.get();
-        if (!courseDoc.exists || courseDoc.data()?.ownerUid !== instrutorUid) {
-            throw new common_1.NotAcceptableException('Curos não encontrado para este isntrutor');
+        const provaIn = await this.firestore.collectionGroup('Cursos').where('id', '==', courseId.trim()).limit(1).get();
+        if (provaIn.empty) {
+            throw new common_1.NotAcceptableException('Curso não encontrado');
         }
-        const provasRef = courseRef.collection(this.provasSubCollection);
-        const payload = { ...data, deleted: false, deletedAt: null, createdAt: new Date(), };
+        const provaDoc = provaIn.docs[0];
+        const provaData = provaDoc.data();
+        if (provaData.ownerUid !== instrutorUid) {
+            throw new common_1.NotAcceptableException('Permissão negada.Apenas o instrutor dono do curso pode cria provas.');
+        }
+        const payload = {
+            ...data,
+            courseId: courseId,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            deleted: false,
+            questoesCount: 0
+        };
         Object.keys(payload).forEach((k) => payload[k] === undefined && delete payload[k]);
-        const docRef = await provasRef.add(payload);
-        const snap = await docRef.get();
-        return { id: docRef.id, ...snap.data() };
+        const provaRef = await provaDoc.ref.collection(this.provasSubCollection).add(payload);
+        await provaRef.update({ id: provaRef.id });
+        return {
+            id: provaRef.id,
+            ...payload,
+            messagem: 'Prova criada com sucesso'
+        };
     }
     async CreateQuestaoProva(instrutorUid, courseId, provaId, data) {
         const courseRef = this.firestore.collection(this.cursosCollection).doc(courseId);
@@ -1292,7 +1321,7 @@ let CoursesService = CoursesService_1 = class CoursesService {
             ...doc.data(),
         }));
     }
-    async renomearMateria(nomeAtual, novoNome) {
+    async moveCurso(nomeAtual, novoNome) {
         this.logger.log(`🔄 RENOMEANDO MATÉRIA: ${nomeAtual} -> ${novoNome}`);
         const oldRef = this.firestore.collection(this.materiasCollection).doc(nomeAtual);
         const newRef = this.firestore.collection(this.materiasCollection).doc(novoNome);
@@ -1351,6 +1380,18 @@ let CoursesService = CoursesService_1 = class CoursesService {
             success: true,
             message: `Matéria renomeada com sucesso de "${nomeAtual}" para "${novoNome}". ${cursosSnap.size} cursos migrados.`
         };
+    }
+    async renomearMateria(materiaId, novoNome) {
+        const docRef = this.firestore.collection(this.materiasCollection).doc(materiaId);
+        const snap = await docRef.get();
+        if (!snap.exists) {
+            throw new common_1.NotAcceptableException('Matéria não encontrada');
+        }
+        await docRef.update({
+            nome: novoNome,
+            updatedAt: new Date()
+        });
+        return { sucesso: true, mensagem: `Matéria renomeada para ${novoNome}` };
     }
     async criaComentario(userUid, data) {
         const matriculasSnap = await this.firestore.collection(this.matriculasCollection).where('userUid', '==', userUid).

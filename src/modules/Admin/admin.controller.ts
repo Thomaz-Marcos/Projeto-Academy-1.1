@@ -17,6 +17,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { CoursesService } from './../courses/courses.service';
 import { AdminService } from './admin.service';
 import type { AuthRequest } from '../auth/auth-request.interface';
+import { ApiOperation, ApiResponse } from '@nestjs/swagger';
 
 @UseGuards(FirebaseAuthGuard, RolesGuard)
 @Controller('admin')
@@ -85,7 +86,11 @@ export class AdminController {
   @roles('ADMIN')
   async renomearmateria(@Param('nomeAtual')nomeAual:string,@Body('novoNome')novoNome:string)
   {
-    return this.adminService.renomearMateria(nomeAual,novoNome)
+    return this.adminService.moveMateria(nomeAual,novoNome)
+  }
+    @Delete('materias/:id')
+  async deleteMateria(@Req() req: AuthRequest, @Param('id') id: string) {
+    return this.adminService.deleteMateriaCompleta(id, req.user.role);
   }
 
 }

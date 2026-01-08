@@ -16,7 +16,10 @@ export declare class CoursesInstructorController {
     private readonly coursesService;
     constructor(coursesService: CoursesService);
     create(req: AuthRequest, body: createCoursesDto): Promise<any>;
-    update(req: AuthRequest, id: string, body: UpdateCoursesDto): Promise<any>;
+    update(req: AuthRequest, id: string, body: UpdateCoursesDto): Promise<{
+        id: string;
+        message: string;
+    }>;
     remove(req: AuthRequest, id: string): Promise<{
         sucesso: boolean;
         message: string;
@@ -25,15 +28,22 @@ export declare class CoursesInstructorController {
         sucesso: boolean;
         message: string;
     }>;
+    reativaCourse(req: AuthRequest, id: string): Promise<{
+        sucesso: boolean;
+        message: string;
+    }>;
     createAula(req: AuthRequest, courseId: string, body: createAulasDto): Promise<{
         id: string;
     }>;
+    deleteAula(req: AuthRequest, courseId: string, aulaId: string): Promise<{
+        sucesso: boolean;
+        mensagem: string;
+    }>;
     updateAula(req: AuthRequest, courseId: string, aulaId: string, body: updateAulaDto): Promise<{
         id: string;
+        message: string;
     }>;
-    createProva(req: AuthRequest, courseId: string, body: CreateProvaDto): Promise<{
-        id: string;
-    }>;
+    createProva(req: AuthRequest, courseId: string, body: CreateProvaDto): Promise<any>;
     createQuestaoProva(req: AuthRequest, courseId: string, provaId: string, body: CreateQuestaoProvaDto): Promise<{
         id: string;
     }>;

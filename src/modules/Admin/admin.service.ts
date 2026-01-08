@@ -1,37 +1,114 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable, NotAcceptableException, NotFoundException, Logger } from '@nestjs/common';
 import { FirebaseAdminService } from "../firebase-admin/firebase-admin.service";
 import { CoursesService } from "../courses/courses.service";
 import { Role } from "../auth/roles.decorator";
+import { firestore } from 'firebase-admin'; // Apenas para Tipagem
 
 @Injectable()
 export class AdminService {
     private readonly logger = new Logger(AdminService.name);
+    private readonly materiasCollection = 'Materia';
 
     constructor(
         private readonly firebaseAdmin: FirebaseAdminService,
-        private readonly coursesService: CoursesService, // Injeção do CoursesService
+        private readonly coursesService: CoursesService,
     ) { }
 
-    // O AdminService atua como uma "fachada" (Facade), delegando para quem sabe mexer nos dados
-    async renomearMateria(nomeAtual: string, novoNome: string) {
+    private get db(): firestore.Firestore {
+        return this.firebaseAdmin.getFirebase();
+    }
+
+    async moveMateria(nomeAtual: string, novoNome: string) {
         this.logger.log(`Admin solicitou renomeação: ${nomeAtual} -> ${novoNome}`);
-        return this.coursesService.renomearMateria(nomeAtual, novoNome);
+        return this.coursesService.moveCurso(nomeAtual, novoNome);
     }
 
     async deletaCursoArquivado(courseId: string, ownerUid: string, role: Role){
       this.logger.log(`Admin Solicitou exclusão definitiva do curso: ${courseId} -> ${ownerUid}`)
-      return this.coursesService.adminForceDeleteArquivado(courseId,ownerUid,role)
+      return this.coursesService.adminForceDeleteArquivado(courseId, ownerUid, role)
+    }
+
+    
+    // --- DELEÇÃO RECURSIVA DA MATÉRIA ---
+    async deleteMateriaCompleta(materiaId: string, userRole: string) {
+    
+        if (userRole !== 'ADMIN') {
+            throw new NotAcceptableException('Apenas Administradores podem executar esta ação.');
+        }
+
+        // CORREÇÃO: Usando this.db em vez de this.firestore
+        const materiaRef = this.db.collection(this.materiasCollection).doc(materiaId);
+        const materiaSnap = await materiaRef.get();
+
+        if (!materiaSnap.exists) {
+            throw new NotFoundException(`Matéria '${materiaId}' não encontrada.`);
+        }
+
+        this.logger.warn(`Iniciando exclusão recursiva da matéria: ${materiaId}`);
+
+        const cursosSnap = await materiaRef.collection('Cursos').get();
+        
+        const deletePromises = cursosSnap.docs.map(cursoDoc => 
+            this.deleteCursoRecursivo(cursoDoc.ref)
+        );
+
+        await Promise.all(deletePromises);
+        await materiaRef.delete();
+
+        this.logger.log(`Matéria ${materiaId} excluída com sucesso.`);
+        return { message: `Matéria '${materiaId}' e todo seu conteúdo foram excluídos.` };
+    }
+    private async deleteCursoRecursivo(cursoRef: firestore.DocumentReference) {
+        const subCollections = ['Aulas', 'Provas', 'Atividades', 'Alunos', 'Certificados'];
+
+        for (const subColName of subCollections) {
+            const subSnap = await cursoRef.collection(subColName).get();
+            
+            if (!subSnap.empty) {
+                
+                const batch = this.db.batch();
+                let count = 0;
+
+                if (subColName === 'Aulas') {
+                    for (const aulaDoc of subSnap.docs) {
+                        await this.deleteSubCollection(aulaDoc.ref, 'Atividades');
+                        batch.delete(aulaDoc.ref);
+                        count++;
+                    }
+                } else {
+                    subSnap.docs.forEach(doc => {
+                        batch.delete(doc.ref);
+                        count++;
+                    });
+                }
+                
+                if (count > 0) await batch.commit();
+            }
+        }
+
+        await cursoRef.delete();
+    }
+
+    private async deleteSubCollection(parentRef: firestore.DocumentReference, collectionName: string) {
+        const snap = await parentRef.collection(collectionName).get();
+        if (!snap.empty) {
+            // CORREÇÃO: Usando this.db.batch()
+            const batch = this.db.batch();
+            snap.docs.forEach(doc => batch.delete(doc.ref));
+            await batch.commit();
+        }
     }
 
     async getDashboard() {
-        const firestore = this.firebaseAdmin.getFirebase();
+        // Agora usamos o getter this.db para ficar padronizado
+        const firestore = this.db; 
 
         // 1. Total Matrículas
         const totalMatriculasSnap = await firestore.collection('Matriculas').count().get();
         const totalMatriculas = totalMatriculasSnap.data().count ?? 0;
 
         // 2. Cursos Populares 
-        const cursosPopularesSnap = await firestore.collectionGroup('Cursos') // <--- Use collectionGroup para buscar em subcoleções
+        const cursosPopularesSnap = await firestore.collectionGroup('Cursos')
             .where('published', '==', true)
             .orderBy('matriculasCount', 'desc')
             .limit(5)
@@ -52,10 +129,9 @@ export class AdminService {
         const retidos = retencaoSnap.data().count ?? 0;
         const retencaoMedia = totalMatriculas > 0 ? Math.round((retidos / totalMatriculas) * 100) : 0;
 
-        // 4. Distribuição de Progresso (CORRIGIDO OS NOMES DOS CAMPOS)
+        // 4. Distribuição de Progresso
         const matriculasRef = firestore.collection('Matriculas');
 
-        // Você estava usando 'progresso' em vez de 'progressoCurso' nas linhas abaixo
         const [faixa0a25Snap, faixa26a50Snap, faixa51a75Snap, faixa76a99Snap, faixa100Snap] =
             await Promise.all([
                 matriculasRef.where('progressoCurso', '>=', 0).where('progressoCurso', '<=', 25).count().get(),
@@ -81,7 +157,6 @@ export class AdminService {
             timestamp: new Date().toISOString(),
         };
     }
-
 
     async mudarCurso(courseId:string,){}
 }

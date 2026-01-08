@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotAcceptableException, Controller, NotFoundException, ConflictException } from '@nestjs/common';
+import { Injectable, Logger, NotAcceptableException, Controller, NotFoundException, ConflictException, Query } from '@nestjs/common';
 import { FirebaseAdminService } from 'src/modules/firebase-admin/firebase-admin.service';
 import { createCoursesDto } from './dto/create-courses.dto';
 import { UpdateCoursesDto } from './dto/update-courses.dto';
@@ -13,6 +13,8 @@ import { NotificaçãoService } from '../notificação/notificaçao.service';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { DocumentData, DocumentSnapshot, QueryDocumentSnapshot,FieldPath } from 'firebase-admin/firestore';
 import { CreateComentarioDto, UpdateComentarioDto } from './dto/comentarios.dto';
+import { firestore } from 'firebase-admin';
+import { isBIC } from 'class-validator';
 
 
 @Injectable()
@@ -119,17 +121,15 @@ private getAvaliacoesCollection(courseId:string,aulaId?: string){
     });
   }
 
-    // Substitua todo o método createCourses por este:
-  async createCourses(ownerUid: string, data: createCoursesDto) {
+    // cria curso
+   async createCourses(ownerUid: string, data: createCoursesDto) {
     const { Materia, ...courseData } = data;
 
-    // 1. Cria a categoria "Matéria" se não existir (evita erro de documento pai inexistente)
     await this.firestore
       .collection(this.materiasCollection)
       .doc(Materia)
       .set({ nome: Materia, createdAt: new Date() }, { merge: true });
 
-    // 2. Monta o objeto (Payload)
     const payload: any = {
       ...courseData,
       ownerUid,
@@ -138,24 +138,24 @@ private getAvaliacoesCollection(courseId:string,aulaId?: string){
       totalAulas: data.totalAulas ?? 0,
       createdAt: new Date(),
       updatedAt: new Date(),
-    }; // <--- O objeto ACABA aqui. Verifique se tem este ponto e vírgula.
+    };
 
-    // 3. Limpeza de campos undefined (CORREÇÃO DO DELETE)
     Object.keys(payload).forEach((key) => {
       if (payload[key] === undefined) {
         delete (payload as any)[key];
       }
     });
 
-    // 4. Salva na subcoleção correta: Materias > tecnologia > Cursos
     const docRef = await this.firestore
       .collection(this.materiasCollection)
       .doc(Materia)
-      .collection('Cursos')
+      .collection(this.cursosCollection)
       .add(payload);
 
+    await docRef.update({ id: docRef.id });
+
     this.logger.log(`Curso criado ${docRef.id} em ${Materia} por ${ownerUid}`);
-    
+  
     const snap = await docRef.get();
     return this.sanitizeCurso(snap);
   }
@@ -181,28 +181,32 @@ private getAvaliacoesCollection(courseId:string,aulaId?: string){
     }));
   }
 
-   // Forma de altera o curso (Mas precisar ser dono do curso,com a excessão do Admin )
-async updateCourses(id: string, ownerUid: string, data: UpdateCoursesDto, role: Role) {
-  const snapshot = await this.firestore.collectionGroup('Cursos').get();
-  
-  // ✅ doc: QueryDocumentSnapshot<DocumentData>
-  const doc = snapshot.docs.find((d: QueryDocumentSnapshot<DocumentData>) => 
-    d.id === id && 
-    d.data()?.ownerUid === ownerUid && 
-    !d.data()?.deleted
-  ) as QueryDocumentSnapshot<DocumentData> | undefined;
-  
-  if (!doc) {
-    throw new NotAcceptableException('Curso não encontrado');
-  }
+  async updateCourses(courseId: string, ownerUid: string, data: UpdateCoursesDto, role: Role) {
+    const query = await this.firestore.collectionGroup(this.cursosCollection)
+      .where('id', '==', courseId)
+      .limit(1)
+      .get();
 
-  const docRef = doc.ref;
-  await docRef.update({ ...data, updatedAt: new Date() });
-  
-  //  Pega atualizado
-  const updatedSnap = await docRef.get();
-  return this.sanitizeCurso(updatedSnap);
-}
+    if (query.empty) {
+      throw new NotAcceptableException('Curso não encontrado (Verifique se o índice foi criado no Firebase).');
+    }
+
+    const docRef = query.docs[0];
+    const courseData = docRef.data();
+
+    // Validação de Segurança
+    if (courseData.ownerUid !== ownerUid && role !== 'ADMIN') {
+      throw new NotAcceptableException('Sem permissão para alterar este curso.');
+    }
+
+    // Atualiza
+    await docRef.ref.update({
+      ...data,
+      updatedAt: new Date()
+    });
+    
+    return { id: courseId, message: 'Curso atualizado com sucesso' };
+  }
 
 
    // Arquiva um curso 
@@ -234,7 +238,6 @@ async updateCourses(id: string, ownerUid: string, data: UpdateCoursesDto, role: 
         throw new NotAcceptableException('ERRO: Curso não pertence a este usuário!');
     }
 
-    // --- SE CHEGOU AQUI, ESTÁ TUDO CERTO! SEGUE O BAILE ---
     
     const rootArquivado = this.firestore.collection(this.arquivadosCollection).doc(courseId);
     const batch = this.firestore.batch();
@@ -757,61 +760,87 @@ async getCourseAulasForUser(userUid: string, courseId: string) {
   };
 }
 
-
 // Metodo para criar aula no curso 
-async createAulas(instrutorUid: string, courseId: string, data: createAulasDto) {
-  const courseRef = this.firestore.collection(this.cursosCollection).doc(courseId);
-  const courseDoc = await courseRef.get();
+      async createAulas(instrutorUid: string, userRole: string, courseId: string, data: createAulasDto) {
+    const query = await this.firestore.collectionGroup(this.cursosCollection)
+      .where('id', '==', courseId)
+      .limit(1)
+      .get();
 
-  if (!courseDoc.exists || courseDoc.data()?.ownerUid !== instrutorUid) {
-    throw new NotAcceptableException('Curso não encontrado para este instrutor');
+    if (query.empty) {
+      throw new NotAcceptableException('Curso não encontrado.');
+    }
+
+    const courseDoc = query.docs[0];
+    const courseData = courseDoc.data() as any;
+
+    // Validação de Dono
+    if (courseData.ownerUid !== instrutorUid && userRole !== 'ADMIN') {
+      throw new NotAcceptableException('Sem permissão neste curso.');
+    }
+
+    const courseRef = courseDoc.ref;
+    
+    // Verifica Limite de Aulas
+    const totalAulas = courseData.totalAulas ?? 0;
+    // Otimização: count() é mais barato que baixar todas as aulas
+    const countSnap = await courseRef.collection(this.aulasSubCollection).count().get();
+    const aulasCriadas = countSnap.data().count;
+
+    if (totalAulas > 0 && aulasCriadas >= totalAulas) {
+      throw new NotAcceptableException('Número máximo de aulas atingido');
+    }
+
+    // Cria a aula
+    const aulasRef = courseRef.collection(this.aulasSubCollection);
+    const payload: any = { ...data, createdAt: new Date() };
+    Object.keys(payload).forEach((k) => payload[k] === undefined && delete payload[k]);
+
+    const docRef = await aulasRef.add(payload);
+    
+    // IMPORTANTE: Salva o ID na aula para permitir buscas futuras
+    await docRef.update({ id: docRef.id });
+
+    const snap = await docRef.get();
+    return { id: docRef.id, ...snap.data() };
   }
 
-  const courseData = courseDoc.data() as any;
-  const totalAulas = courseData.totalAulas ?? 0;
-
-  // conta aulas já criadas
-  const aulasSnap = await courseRef.collection(this.aulasSubCollection).get();
-  const aulasCriadas = aulasSnap.size;
-
-  if (totalAulas > 0 && aulasCriadas >= totalAulas) {
-    throw new NotAcceptableException('Número máximo de aulas para este curso já foi atingido');
-  }
-
-  const aulasRef = courseRef.collection(this.aulasSubCollection);
-  const payload: any = { ...data, createdAt: new Date() };
-  Object.keys(payload).forEach((k) => payload[k] === undefined && delete payload[k]);
-
-  const docRef = await aulasRef.add(payload);
-  const snap = await docRef.get();
-  return { id: docRef.id, ...snap.data() };
-}
 
 // Metodo para altera aula no curso
-async updateAula(instrutorUId:string,courseId:string,aulaId:string,data:updateAulaDto){
-  const courseDoc = await this.firestore.collection(this.cursosCollection).doc(courseId).get()
+  async updateAula(courseId: string, aulaId: string, data: any, ownerUid: string, role: string) {
+    const courseQuery = await this.firestore.collectionGroup(this.cursosCollection)
+      .where('id', '==', courseId)
+      .limit(1)
+      .get();
 
-  if (!courseDoc.exists || courseDoc.data()?.ownerUid !== instrutorUId){
-    throw new NotAcceptableException('Curso não encontrado para este instrutor');
-  }
-  const docRef =  this.firestore.collection(this.cursosCollection).doc(courseId).collection(this.aulasSubCollection).doc(aulaId);
-  const snap = await docRef.get();
-     if(!snap.exists){
-      throw new NotAcceptableException('Aula não encontrada');
-     }
+    if (courseQuery.empty) {
+      throw new NotFoundException('Curso não encontrado.');
+    }
 
-     const payload: any = {
+    const courseDoc = courseQuery.docs[0];
+    const courseData = courseDoc.data();
+
+    // 2. Segurança
+    if (courseData.ownerUid !== ownerUid && role !== 'ADMIN') {
+      throw new NotAcceptableException('Sem permissão.');
+    }
+
+    // 3. Acessa a Aula dentro do curso encontrado
+    const aulaRef = courseDoc.ref.collection(this.aulasSubCollection).doc(aulaId);
+    
+    const aulaSnap = await aulaRef.get();
+    if (!aulaSnap.exists) {
+      throw new NotFoundException('Aula não encontrada.');
+    }
+
+    // 4. Atualiza
+    await aulaRef.update({
       ...data,
-      updateAt: new Date(),
-     };
-     Object.keys(payload).forEach((key) => {
-    if (payload[key] === undefined) delete payload[key];
-  });
-    await docRef.update(payload);
-    const updated =  await docRef.get();
-    return {id : updated.id,...updated.data()};
+      updatedAt: new Date()
+    });
 
-}
+    return { id: aulaId, message: 'Aula atualizada' };
+  }
 
 // Marca uma aula como concluída e atualiza automaticamente o progressoCurso
 async concluirAula(userUid: string, courseId: string, aulaId: string) {
@@ -897,29 +926,29 @@ async concluirAula(userUid: string, courseId: string, aulaId: string) {
 
 
 // metodo para deleta aula no curso
-async deletaAula(instrutorUId: string, courseId: string, aulaId: string, body: updateAulaDto){
+async deletaAula(instrutorUId: string, role:string, courseId: string, aulaId: string){
   
-  if(!aulaId || typeof aulaId !=="string"){
-    throw new NotAcceptableException('Aula inválida');
-  }
-  //garante que o curso existe e pertence ao instrutor
-  const courseDoc = await this.firestore.collection(this.cursosCollection).doc(courseId).get();
-  
-    if(!courseDoc.exists || courseDoc.data()?.ownerUid !== instrutorUId){
-        throw new NotAcceptableException('Curso não encontrado para este instrutor');
-    }
-    const docRef = this.firestore.collection(this.cursosCollection).doc(courseId).collection(this.aulasSubCollection).doc(aulaId);
+ const cursoDe = await this.firestore.collectionGroup(this.cursosCollection).where('id',"==",courseId).limit(1).get()
 
-    const snap = await docRef.get();
-    if ( !snap.exists){
+ if (cursoDe.empty){
+  throw new NotAcceptableException('Curso não encontrado.');
+ }
+   const cursoDoc = cursoDe.docs[0];
+   const cursoData = cursoDoc.data() as any
+
+   if(cursoData.ownerUid !== instrutorUId && role!=='ADMIN'){
+    throw new NotAcceptableException('Sem permissão para deleta esse curso.');
+   }
+    const aulaRef = cursoDoc.ref.collection(this.aulasSubCollection).doc(aulaId);
+
+    const aulaSnap = await aulaRef.get();
+    if(!aulaSnap.exists){
       throw new NotAcceptableException('Aula não encontrada');
     }
-    const data = snap.data() as any;
-    if(!data.deleted){
-      throw new NotAcceptableException('Aula precisa estar aquivada antes de ser deletada')
-    }
-    await docRef.delete();
-    return {sucesso: 'Aula deleta' }
+    await aulaRef.delete();
+
+
+    return { sucesso : true,mensagem: 'Aula deletada'};
   }
 
 
@@ -1176,22 +1205,39 @@ async responderAtividade(
 
  // Cria a prova dentro do curso 
    async createProva(instrutorUid:string,courseId:string,data:CreateProvaDto){
-    const courseRef = this.firestore.collection(this.cursosCollection).doc(courseId);
-    const courseDoc = await courseRef.get()
+    const provaIn = await this.firestore.collectionGroup('Cursos').where('id','==',courseId.trim()).limit(1).get()
 
-     if(!courseDoc.exists || courseDoc.data()?.ownerUid !== instrutorUid){
-      throw new NotAcceptableException('Curos não encontrado para este isntrutor');
+    if(provaIn.empty){
+      throw new NotAcceptableException('Curso não encontrado')
     }
-    const provasRef = courseRef.collection(this.provasSubCollection);
-    const payload: any  = {...data,deleted:false,deletedAt:null,createdAt:new Date(),};
-     
-    Object.keys(payload).forEach((k)=> payload[k] === undefined && delete payload[k]);
+    const provaDoc = provaIn.docs[0];
+    const provaData = provaDoc.data() as any;
 
-     const docRef = await provasRef.add(payload);
-     const snap = await docRef.get();
-     return {id: docRef.id,...snap.data()};
- 
-   }
+    if(provaData.ownerUid !== instrutorUid){
+      throw new NotAcceptableException('Permissão negada.Apenas o instrutor dono do curso pode cria provas.')
+    }
+
+    const payload: any ={
+      ...data,
+      courseId:courseId,
+      createdAt:new Date(),
+      updatedAt:new Date(),
+      deleted:false,
+      questoesCount:0
+    }
+
+    Object.keys(payload).forEach((k) => payload[k] === undefined && delete payload[k]);
+
+    const provaRef = await provaDoc.ref.collection(this.provasSubCollection).add(payload);
+
+    await provaRef.update({id:provaRef.id});
+
+    return {
+      id:provaRef.id,
+      ...payload,
+      messagem:'Prova criada com sucesso'
+    };
+  }
 
    //Criar questoes dentro da prova para o curso
 
@@ -1501,8 +1547,7 @@ async getTodasProvasDoCurso(instrutorUid: string, courseId: string) {
   const courseDoc = await courseRef.get();
 
   if (!courseDoc.exists || courseDoc.data()?.ownerUid !== instrutorUid) {
-    throw new NotAcceptableException('Curso não encontrado para este instrutor');
-  }
+    throw new NotAcceptableException('Curso não encontrado para este instrutor');}
 
   if (courseDoc.data()?.deleted) {
     throw new NotAcceptableException('Curso arquivado');
@@ -1805,7 +1850,7 @@ async getBoletimDetalhadoAlunoCurso(userUid:string,courseId:string){
     }));
   }
   // mudar o nome da materia 
-  async renomearMateria(nomeAtual: string, novoNome: string) {
+  async moveCurso(nomeAtual: string, novoNome: string) {
     this.logger.log(`🔄 RENOMEANDO MATÉRIA: ${nomeAtual} -> ${novoNome}`);
 
     const oldRef = this.firestore.collection(this.materiasCollection).doc(nomeAtual);
@@ -1900,6 +1945,25 @@ async getBoletimDetalhadoAlunoCurso(userUid:string,courseId:string){
       message: `Matéria renomeada com sucesso de "${nomeAtual}" para "${novoNome}". ${cursosSnap.size} cursos migrados.` 
     };
   }
+
+  // Renomear o título de exibição da matéria (Sem mover dados)
+async renomearMateria(materiaId: string, novoNome: string) {
+  const docRef = this.firestore.collection(this.materiasCollection).doc(materiaId);
+  
+  const snap = await docRef.get();
+  if (!snap.exists) {
+    throw new NotAcceptableException('Matéria não encontrada');
+  }
+
+  // Apenas atualiza o campo 'nome' ou 'titulo'
+  await docRef.update({ 
+    nome: novoNome,
+    updatedAt: new Date()
+  });
+
+  return { sucesso: true, mensagem: `Matéria renomeada para ${novoNome}` };
+}
+
 
   async criaComentario(userUid:string,data:CreateComentarioDto){
     const matriculasSnap = await this.firestore.collection(this.matriculasCollection).where('userUid','==',userUid).

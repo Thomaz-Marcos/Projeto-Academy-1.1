@@ -18,12 +18,14 @@ export class CoursesPublicController {
 
   // Listar matérias
   @Get('materias/todas')
+  @Public()
   async getmaterias() {
     return this.coursesService.getAllMaterias();
   }
 
   // Listar cursos de uma matéria específica
   @Get('materias/:materia')
+  @Public()
   async getCursosPorMateria(@Param('materia') materia: string) {
     return this.coursesService.getCoursesByMateria(materia);
   }
