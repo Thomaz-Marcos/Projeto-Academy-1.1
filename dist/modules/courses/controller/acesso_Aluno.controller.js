@@ -20,6 +20,7 @@ const roles_guard_1 = require("../../auth/roles.guard");
 const roles_decorator_1 = require("../../auth/roles.decorator");
 const swagger_1 = require("@nestjs/swagger");
 const comentarios_dto_1 = require("../dto/comentarios.dto");
+const responde_atvidade_dto_1 = require("../dto/responde-atvidade.dto");
 const responder_prova_dto_1 = require("../dto/responder-prova.dto");
 const Aulas_completas_guard_1 = require("../gurards/Aulas-completas.guard");
 const prova_liberada_guard_1 = require("../gurards/prova-liberada.guard");
@@ -32,10 +33,16 @@ let CoursesStudentController = class CoursesStudentController {
         return this.coursesService.getCoursesByuser(req.user.uid);
     }
     async matricular(req, courseId) {
-        return this.coursesService.matriculasUserCourse(req.user.uid, courseId);
+        return this.coursesService.matricularAluno(req.user.uid, courseId);
     }
     async getAulas(req, courseId) {
         return this.coursesService.getCourseAulasForUser(req.user.uid, courseId);
+    }
+    async getAtividades(req, courseId, aulaId) {
+        return this.coursesService.getAtividadesDaAula(req.user.uid, req.user.role, courseId, aulaId);
+    }
+    async responderAtividade(req, courseId, aulaId, atividadeId, body) {
+        return this.coursesService.responderAtividade(req.user.uid, courseId, aulaId, atividadeId, body);
     }
     async concluirAula(req, courseId, aulaId) {
         return this.coursesService.concluirAula(req.user.uid, courseId, aulaId);
@@ -46,8 +53,8 @@ let CoursesStudentController = class CoursesStudentController {
     async getComentariosCurso(courseId, limit) {
         return this.coursesService.getComentarios(courseId, undefined, limit);
     }
-    async getComentariosAula(courseId, aulaId, limit) {
-        return this.coursesService.getComentarios(courseId, aulaId, limit);
+    async getComentariosDaAula(courseId, aulaId, limit) {
+        return this.coursesService.getComentariosAula(courseId, aulaId, limit);
     }
     async getProvaParaAluno(req, courseId, provaId) {
         return this.coursesService.getProvaParaAluno(req.user.uid, courseId, provaId);
@@ -87,6 +94,27 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], CoursesStudentController.prototype, "getAulas", null);
 __decorate([
+    (0, common_1.Get)(':courseId/aulas/:aulaId/atividades'),
+    (0, common_1.UseGuards)(firestore_auth_guard_1.FirebaseAuthGuard),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __param(2, (0, common_1.Param)('aulaId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String]),
+    __metadata("design:returntype", Promise)
+], CoursesStudentController.prototype, "getAtividades", null);
+__decorate([
+    (0, common_1.Post)(':courseId/aulas/:aulaId/atividade/:atividadeId/responder'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __param(2, (0, common_1.Param)('aulaId')),
+    __param(3, (0, common_1.Param)('atividadeId')),
+    __param(4, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, String, responde_atvidade_dto_1.ResponderAtividadeDto]),
+    __metadata("design:returntype", Promise)
+], CoursesStudentController.prototype, "responderAtividade", null);
+__decorate([
     (0, common_1.Post)(':courseId/aulas/:aulaId/concluir'),
     (0, roles_decorator_1.roles)('Estudante'),
     __param(0, (0, common_1.Req)()),
@@ -115,15 +143,14 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], CoursesStudentController.prototype, "getComentariosCurso", null);
 __decorate([
-    (0, common_1.Get)(':courseId/aulas/:aulaId/comentatrios'),
-    (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
+    (0, common_1.Get)(':courseId/aulas/:aulaId/comentarios'),
     __param(0, (0, common_1.Param)('courseId')),
     __param(1, (0, common_1.Param)('aulaId')),
     __param(2, (0, common_1.Query)('limit')),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [String, String, Number]),
     __metadata("design:returntype", Promise)
-], CoursesStudentController.prototype, "getComentariosAula", null);
+], CoursesStudentController.prototype, "getComentariosDaAula", null);
 __decorate([
     (0, common_1.Get)(':courseId/provas/:provaId'),
     (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),

@@ -10,6 +10,7 @@ import { UpdateCoursesDto } from '../dto/update-courses.dto';
 import { createAulasDto } from '../dto/createaulas';
 import { updateAulaDto } from '../dto/update-aulas.dto';
 import { CreateProvaDto, CreateQuestaoProvaDto, UpdateProvaDto } from '../dto/prova.dto';
+import { CreateAtividadeDto, UpdateAtividadeDto } from '../dto/create-atividade.dto';
 
 interface AuthRequest extends Request {
   user: { uid: string; role: string; [key: string]: any };
@@ -62,6 +63,22 @@ export class CoursesInstructorController {
   async updateAula(@Req() req: AuthRequest, @Param('courseId') courseId: string, @Param('aulaId') aulaId: string, @Body() body: updateAulaDto) {
     return this.coursesService.updateAula(courseId,aulaId,body,req.user.uid,req.user.role);
   }
+
+  @Post(':courseId/aulas/:aulaId/atividades')
+  async createAtividade(@Req() req:AuthRequest,@Param('courseId') courseId:string,@Param('aulaId') aulaId:string,@Body() body:CreateAtividadeDto){
+    return this.coursesService.createAtividade(req.user.uid,courseId,aulaId,body)
+  }
+
+  @Patch(':courseId/aulas/:aulaId/atividade/:atividadeId')
+  async UpdateAtividade(@Req() req:AuthRequest,@Param('courseId') courseId:string,@Param('aulaId') aulaId:string,@Param('atividadeId') atividadeId:string,@Body()
+body:UpdateAtividadeDto){
+  return this.coursesService.updateAtividade(req.user.uid,courseId,aulaId,atividadeId,body);
+}
+
+@Delete(':courseId/aulas/:aulaId/atividade/:atividadeId')
+async deletaAtividade(@Req() req:AuthRequest,@Param('courseId') courseId:string,@Param('aulaId') aulaId:string,@Param('atividadeId') atividadeId:string){
+  return this.coursesService.deleteAtividade(req.user.uid,courseId,aulaId,atividadeId);
+}
 
   // --- GESTÃO DE PROVAS ---
   @Post(':courseId/provas')

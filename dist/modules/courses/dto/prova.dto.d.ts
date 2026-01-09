@@ -1,24 +1,29 @@
+export type TipoQuestaoProva = 'multipla_escolha' | 'verdadeiro_falso' | 'Dissertativa';
 export declare class CreateProvaDto {
     titulo: string;
-    descrição: string;
+    descricao: string;
     dataInicio: string;
     dataFim: string;
     tempoMinutos: number;
-    pontuaçãoMaxima: number;
+    pontuacaoMaxima: number;
     ordem: number;
     pesoNaNota?: number;
+    requisitoAulaId?: string;
 }
-export type TipoQuestaoProva = 'multipla_escolha' | 'verdadeiro_falso' | 'Dissertativa';
 export declare class CreateQuestaoProvaDto {
     enunciado: string;
     tipo: TipoQuestaoProva;
     opcoes?: string[];
     respostaCorreta?: string;
-    pontuaçãoMaxima: number;
+    pontuacaoMaxima: number;
     pesoNaNota?: number;
 }
 export declare class UpdateProvaDto {
     titulo?: string;
-    duracaoMinutos?: number;
+    descricao?: string;
+    dataInicio?: string;
+    dataFim?: string;
+    tempoMinutos?: number;
     pontuacaoMaxima?: number;
+    requisitoAulaId?: string;
 }

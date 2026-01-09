@@ -3,7 +3,7 @@ import { createCoursesDto } from './dto/create-courses.dto';
 import { UpdateCoursesDto } from './dto/update-courses.dto';
 import { Role } from './../auth/roles.decorator';
 import { createAulasDto } from './dto/createaulas';
-import { CreateAtividadeDto, UpdateAtividadeDto } from './dto/create-atividade.dto';
+import { AtividadeTipo, CreateAtividadeDto, UpdateAtividadeDto } from './dto/create-atividade.dto';
 import { ResponderAtividadeDto } from './dto/responde-atvidade.dto';
 import { CreateProvaDto, CreateQuestaoProvaDto, UpdateProvaDto } from './dto/prova.dto';
 import { ResponderProvaDto } from './dto/responder-prova.dto';
@@ -14,6 +14,7 @@ export declare class CoursesService {
     private readonly firebaseAdminService;
     private readonly notificaçãoService;
     private readonly eventEmitter2;
+    matriculasUserCourse(uid: string, courseId: string): void;
     private readonly logger;
     private readonly cursosCollection;
     private readonly matriculasCollection;
@@ -27,6 +28,7 @@ export declare class CoursesService {
     private readonly materiasCollection;
     private readonly comentariosSubCollection;
     private readonly avaliacaoSubColletction;
+    private readonly FeedbacksCollection;
     constructor(firebaseAdminService: FirebaseAdminService, notificaçãoService: NotificaçãoService, eventEmitter2: EventEmitter2);
     private get firestore();
     private sanitizeCurso;
@@ -36,6 +38,9 @@ export declare class CoursesService {
     createCourses(ownerUid: string, data: createCoursesDto): Promise<any>;
     getCoursesByuser(userUid: string): Promise<{
         id: string;
+        titulo: any;
+        descricao: any;
+        capa: any;
     }[]>;
     updateCourses(courseId: string, ownerUid: string, data: UpdateCoursesDto, role: Role): Promise<{
         id: string;
@@ -59,12 +64,14 @@ export declare class CoursesService {
         message: string;
     }>;
     getAllPublished(): Promise<any[]>;
-    getAlunosDoCurso(instrutorUId: string, courseId: string): Promise<{
+    getAlunosDoCurso(instrutorUid: string, courseId: string): Promise<{
         id: string;
         userUid: any;
         courseId: any;
-        nome: string | undefined;
-        email: string | undefined;
+        nome: any;
+        email: any;
+        progresso: any;
+        notaFinal: any;
     }[]>;
     arquivaAlunoDoCurso(instrutorUId: string, courseId: string, alunoId: string): Promise<{
         sucesso: boolean;
@@ -80,7 +87,7 @@ export declare class CoursesService {
         updatedAt: Date;
         id: string;
     }>;
-    matriculasUserCourse(userUid: string, courseId: string): Promise<any>;
+    matricularAluno(userUid: string, courseId: string): Promise<any>;
     getCourseAulasForUser(userUid: string, courseId: string): Promise<{
         curso: {
             id: string;
@@ -125,15 +132,27 @@ export declare class CoursesService {
         mensagem: string;
     }>;
     createAtividade(instrutorUId: string, courseId: string, aulaId: string, data: CreateAtividadeDto): Promise<{
+        createdAt: Date;
+        titulo: string;
+        descrição: string;
+        tipo: AtividadeTipo;
+        pontuacaoMaxima: number;
+        ordem: number;
+        datalimite?: string;
+        enunciado?: string;
+        opcoes?: string[];
+        respostaCorreta?: string;
+        pesoNaNota?: number;
         id: string;
     }>;
-    updateAtividade(instrutorUId: string, courseId: string, aulaId: string, atividadeId: string, data: UpdateAtividadeDto): Promise<{
+    updateAtividade(instrutorUid: string, courseId: string, aulaId: string, atividadeId: string, data: UpdateAtividadeDto): Promise<{
         id: string;
     }>;
-    deleteAtividade(instrutorUId: string, courseId: string, aulaId: string, atividadeId: string): Promise<{
-        sucesso: string;
+    deleteAtividade(instrutorUid: string, courseId: string, aulaId: string, atividadeId: string): Promise<{
+        sucesso: boolean;
+        message: string;
     }>;
-    getAtividadesDaAula(userUid: string, courseId: string, aulaId: string): Promise<{
+    getAtividadesDaAula(userUid: string, role: string, courseId: string, aulaId: string): Promise<{
         aula: any;
         atividades: any[];
     }>;
@@ -143,31 +162,33 @@ export declare class CoursesService {
         id: string;
     }>;
     getProvaParaAluno(userUid: string, courseId: string, provaId: string): Promise<{
-        prova: any;
-        questoes: any[];
+        prova: {
+            id: string;
+            titulo: any;
+            descricao: any;
+            duracaoMinutos: any;
+            requisitoAulaId: any;
+        };
+        questoes: {
+            id: string;
+            enunciado: any;
+            tipo: any;
+            opcoes: any;
+        }[];
     }>;
     responderProva(userUid: string, courseId: string, provaId: string, data: ResponderProvaDto): Promise<any>;
-    getProvasDoCurso(instrutorUid: string, courseId: string): Promise<{
-        cursoId: string;
-        provas: any[];
-    }>;
-    getProvasArquivadasDoCurso(instrutorUid: string, courseId: string): Promise<{
-        cursoId: string;
-        provas: any[];
-    }>;
-    getTodasProvasDoCurso(instrutorUid: string, courseId: string): Promise<{
-        courseId: string;
-        provas: any[];
-    }>;
     getProvaComGabarito(instrutorUid: string, courseId: string, provaId: string): Promise<{
-        prova: any;
+        prova: {
+            id: string;
+        };
         questoes: {
             id: string;
             enunciado: any;
             tipo: any;
             opcoes: any;
             respostaCorreta: any;
-            pontuação: any;
+            pontuacaoMaxima: any;
+            pesoNaNota: any;
         }[];
     }>;
     updateProva(instrutorUid: string, courseId: string, provaId: string, data: UpdateProvaDto): Promise<{
@@ -244,6 +265,11 @@ export declare class CoursesService {
     }>;
     criaComentario(userUid: string, data: CreateComentarioDto): Promise<any>;
     getComentarios(courseId: string, aulaId?: string, limit?: number): Promise<{
+        createdAt: any;
+        id: string;
+    }[]>;
+    getComentariosAula(courseId: string, aulaId?: string, limit?: number): Promise<{
+        createdAt: any;
         id: string;
     }[]>;
     editarComentario(courseId: string, aulaId: string | null, comentarioId: string, userUid: string, data: UpdateComentarioDto): Promise<{

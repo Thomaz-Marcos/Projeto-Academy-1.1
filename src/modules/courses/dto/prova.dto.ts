@@ -1,82 +1,108 @@
-import { IsString, IsOptional , IsNumber, IsIn, Min, IsArray, min } from "class-validator";
+import { 
+  IsString, 
+  IsOptional, 
+  IsNumber, 
+  IsIn, 
+  Min, 
+  IsArray, 
+  IsDateString,
+  IsUUID 
+} from "class-validator";
 
+export type TipoQuestaoProva = 'multipla_escolha' | 'verdadeiro_falso' | 'Dissertativa';
 
-export class CreateProvaDto{
-@IsString()
-titulo : string;
+// -----------------------------------------------------
+// CRIAR PROVA
+// -----------------------------------------------------
+export class CreateProvaDto {
+  @IsString()
+  titulo: string;
+  
+  @IsString()
+  descricao: string; // 
 
-@IsString()
-descrição: string;
+  @IsDateString() //
+  dataInicio: string;
 
-@IsString()
-dataInicio:string;
+  @IsDateString()
+  dataFim: string;
 
-@IsString()
-dataFim:string;
+  @IsNumber()
+  @Min(1)
+  tempoMinutos: number;
 
-@IsNumber()
-@Min(1)
-tempoMinutos:number;
+  @IsNumber()
+  @Min(0)
+  pontuacaoMaxima: number; // Removido acento
 
-@IsNumber()
-@Min(0)
-pontuaçãoMaxima:number;
+  @IsNumber()
+  @Min(1)
+  ordem: number;
 
-@IsNumber()
-@Min(1)
-ordem :number;
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  pesoNaNota?: number;
 
-@IsOptional()
-@IsNumber()
-@Min(1)
-pesoNaNota? : number;
-
+  @IsOptional()
+  @IsString()
+  requisitoAulaId?: string; 
 }
-
-
-export type TipoQuestaoProva = | 'multipla_escolha' | 'verdadeiro_falso' | 'Dissertativa';
-
 export class CreateQuestaoProvaDto {
- 
-@IsString()
-enunciado: string;
+  @IsString()
+  enunciado: string;
 
-@IsString()
-@IsIn(['multipla_escolha','verdadeiro_falso','Dissertativa'])
-tipo:TipoQuestaoProva
+  @IsString()
+  @IsIn(['multipla_escolha', 'verdadeiro_falso', 'Dissertativa'])
+  tipo: TipoQuestaoProva;
 
-@IsOptional()
-@IsArray()
-@IsString({each:true})
-opcoes?: string[];
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  opcoes?: string[];
 
+  @IsOptional()
+  @IsString()
+  respostaCorreta?: string;
 
-@IsOptional()
-@IsString()
-respostaCorreta?: string;
+  @IsNumber()
+  @Min(0)
+  pontuacaoMaxima: number;
 
-
-@IsNumber()
-@Min(0)
-pontuaçãoMaxima:number;
-
-@IsOptional()
-@IsNumber()
-@Min(0)
-pesoNaNota?:number;
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  pesoNaNota?: number;
 }
+
 export class UpdateProvaDto {
   @IsOptional()
   @IsString()
   titulo?: string;
 
   @IsOptional()
+  @IsString()
+  descricao?: string;
+
+  @IsOptional()
+  @IsDateString()
+  dataInicio?: string;
+
+  @IsOptional()
+  @IsDateString()
+  dataFim?: string;
+
+  @IsOptional()
   @IsNumber()
   @Min(0)
-  duracaoMinutos?: number;
+  tempoMinutos?: number;
 
   @IsOptional()
   @IsNumber()
   @Min(0)
   pontuacaoMaxima?: number;
+
+  @IsOptional()
+  @IsString()
+  requisitoAulaId?: string;
 }

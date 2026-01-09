@@ -5,6 +5,7 @@ import { UpdateCoursesDto } from '../dto/update-courses.dto';
 import { createAulasDto } from '../dto/createaulas';
 import { updateAulaDto } from '../dto/update-aulas.dto';
 import { CreateProvaDto, CreateQuestaoProvaDto } from '../dto/prova.dto';
+import { CreateAtividadeDto, UpdateAtividadeDto } from '../dto/create-atividade.dto';
 interface AuthRequest extends Request {
     user: {
         uid: string;
@@ -43,27 +44,53 @@ export declare class CoursesInstructorController {
         id: string;
         message: string;
     }>;
+    createAtividade(req: AuthRequest, courseId: string, aulaId: string, body: CreateAtividadeDto): Promise<{
+        createdAt: Date;
+        titulo: string;
+        descrição: string;
+        tipo: import("../dto/create-atividade.dto").AtividadeTipo;
+        pontuacaoMaxima: number;
+        ordem: number;
+        datalimite?: string;
+        enunciado?: string;
+        opcoes?: string[];
+        respostaCorreta?: string;
+        pesoNaNota?: number;
+        id: string;
+    }>;
+    UpdateAtividade(req: AuthRequest, courseId: string, aulaId: string, atividadeId: string, body: UpdateAtividadeDto): Promise<{
+        id: string;
+    }>;
+    deletaAtividade(req: AuthRequest, courseId: string, aulaId: string, atividadeId: string): Promise<{
+        sucesso: boolean;
+        message: string;
+    }>;
     createProva(req: AuthRequest, courseId: string, body: CreateProvaDto): Promise<any>;
     createQuestaoProva(req: AuthRequest, courseId: string, provaId: string, body: CreateQuestaoProvaDto): Promise<{
         id: string;
     }>;
     getProvaComGabarito(req: AuthRequest, courseId: string, provaId: string): Promise<{
-        prova: any;
+        prova: {
+            id: string;
+        };
         questoes: {
             id: string;
             enunciado: any;
             tipo: any;
             opcoes: any;
             respostaCorreta: any;
-            pontuação: any;
+            pontuacaoMaxima: any;
+            pesoNaNota: any;
         }[];
     }>;
     getAlunos(req: AuthRequest, courseId: string): Promise<{
         id: string;
         userUid: any;
         courseId: any;
-        nome: string | undefined;
-        email: string | undefined;
+        nome: any;
+        email: any;
+        progresso: any;
+        notaFinal: any;
     }[]>;
 }
 export {};

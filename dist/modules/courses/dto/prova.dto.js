@@ -13,13 +13,14 @@ exports.UpdateProvaDto = exports.CreateQuestaoProvaDto = exports.CreateProvaDto 
 const class_validator_1 = require("class-validator");
 class CreateProvaDto {
     titulo;
-    descrição;
+    descricao;
     dataInicio;
     dataFim;
     tempoMinutos;
-    pontuaçãoMaxima;
+    pontuacaoMaxima;
     ordem;
     pesoNaNota;
+    requisitoAulaId;
 }
 exports.CreateProvaDto = CreateProvaDto;
 __decorate([
@@ -29,13 +30,13 @@ __decorate([
 __decorate([
     (0, class_validator_1.IsString)(),
     __metadata("design:type", String)
-], CreateProvaDto.prototype, "descri\u00E7\u00E3o", void 0);
+], CreateProvaDto.prototype, "descricao", void 0);
 __decorate([
-    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.IsDateString)(),
     __metadata("design:type", String)
 ], CreateProvaDto.prototype, "dataInicio", void 0);
 __decorate([
-    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.IsDateString)(),
     __metadata("design:type", String)
 ], CreateProvaDto.prototype, "dataFim", void 0);
 __decorate([
@@ -47,7 +48,7 @@ __decorate([
     (0, class_validator_1.IsNumber)(),
     (0, class_validator_1.Min)(0),
     __metadata("design:type", Number)
-], CreateProvaDto.prototype, "pontua\u00E7\u00E3oMaxima", void 0);
+], CreateProvaDto.prototype, "pontuacaoMaxima", void 0);
 __decorate([
     (0, class_validator_1.IsNumber)(),
     (0, class_validator_1.Min)(1),
@@ -59,12 +60,17 @@ __decorate([
     (0, class_validator_1.Min)(1),
     __metadata("design:type", Number)
 ], CreateProvaDto.prototype, "pesoNaNota", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], CreateProvaDto.prototype, "requisitoAulaId", void 0);
 class CreateQuestaoProvaDto {
     enunciado;
     tipo;
     opcoes;
     respostaCorreta;
-    pontuaçãoMaxima;
+    pontuacaoMaxima;
     pesoNaNota;
 }
 exports.CreateQuestaoProvaDto = CreateQuestaoProvaDto;
@@ -92,7 +98,7 @@ __decorate([
     (0, class_validator_1.IsNumber)(),
     (0, class_validator_1.Min)(0),
     __metadata("design:type", Number)
-], CreateQuestaoProvaDto.prototype, "pontua\u00E7\u00E3oMaxima", void 0);
+], CreateQuestaoProvaDto.prototype, "pontuacaoMaxima", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsNumber)(),
@@ -101,8 +107,12 @@ __decorate([
 ], CreateQuestaoProvaDto.prototype, "pesoNaNota", void 0);
 class UpdateProvaDto {
     titulo;
-    duracaoMinutos;
+    descricao;
+    dataInicio;
+    dataFim;
+    tempoMinutos;
     pontuacaoMaxima;
+    requisitoAulaId;
 }
 exports.UpdateProvaDto = UpdateProvaDto;
 __decorate([
@@ -112,14 +122,34 @@ __decorate([
 ], UpdateProvaDto.prototype, "titulo", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], UpdateProvaDto.prototype, "descricao", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsDateString)(),
+    __metadata("design:type", String)
+], UpdateProvaDto.prototype, "dataInicio", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsDateString)(),
+    __metadata("design:type", String)
+], UpdateProvaDto.prototype, "dataFim", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsNumber)(),
     (0, class_validator_1.Min)(0),
     __metadata("design:type", Number)
-], UpdateProvaDto.prototype, "duracaoMinutos", void 0);
+], UpdateProvaDto.prototype, "tempoMinutos", void 0);
 __decorate([
     (0, class_validator_1.IsOptional)(),
     (0, class_validator_1.IsNumber)(),
     (0, class_validator_1.Min)(0),
     __metadata("design:type", Number)
 ], UpdateProvaDto.prototype, "pontuacaoMaxima", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], UpdateProvaDto.prototype, "requisitoAulaId", void 0);
 //# sourceMappingURL=prova.dto.js.map

@@ -24,6 +24,7 @@ const update_courses_dto_1 = require("../dto/update-courses.dto");
 const createaulas_1 = require("../dto/createaulas");
 const update_aulas_dto_1 = require("../dto/update-aulas.dto");
 const prova_dto_1 = require("../dto/prova.dto");
+const create_atividade_dto_1 = require("../dto/create-atividade.dto");
 let CoursesInstructorController = class CoursesInstructorController {
     coursesService;
     constructor(coursesService) {
@@ -52,6 +53,15 @@ let CoursesInstructorController = class CoursesInstructorController {
     }
     async updateAula(req, courseId, aulaId, body) {
         return this.coursesService.updateAula(courseId, aulaId, body, req.user.uid, req.user.role);
+    }
+    async createAtividade(req, courseId, aulaId, body) {
+        return this.coursesService.createAtividade(req.user.uid, courseId, aulaId, body);
+    }
+    async UpdateAtividade(req, courseId, aulaId, atividadeId, body) {
+        return this.coursesService.updateAtividade(req.user.uid, courseId, aulaId, atividadeId, body);
+    }
+    async deletaAtividade(req, courseId, aulaId, atividadeId) {
+        return this.coursesService.deleteAtividade(req.user.uid, courseId, aulaId, atividadeId);
     }
     async createProva(req, courseId, body) {
         return this.coursesService.createProva(req.user.uid, courseId, body);
@@ -136,6 +146,37 @@ __decorate([
     __metadata("design:paramtypes", [Object, String, String, update_aulas_dto_1.updateAulaDto]),
     __metadata("design:returntype", Promise)
 ], CoursesInstructorController.prototype, "updateAula", null);
+__decorate([
+    (0, common_1.Post)(':courseId/aulas/:aulaId/atividades'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __param(2, (0, common_1.Param)('aulaId')),
+    __param(3, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, create_atividade_dto_1.CreateAtividadeDto]),
+    __metadata("design:returntype", Promise)
+], CoursesInstructorController.prototype, "createAtividade", null);
+__decorate([
+    (0, common_1.Patch)(':courseId/aulas/:aulaId/atividade/:atividadeId'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __param(2, (0, common_1.Param)('aulaId')),
+    __param(3, (0, common_1.Param)('atividadeId')),
+    __param(4, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, String, create_atividade_dto_1.UpdateAtividadeDto]),
+    __metadata("design:returntype", Promise)
+], CoursesInstructorController.prototype, "UpdateAtividade", null);
+__decorate([
+    (0, common_1.Delete)(':courseId/aulas/:aulaId/atividade/:atividadeId'),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __param(2, (0, common_1.Param)('aulaId')),
+    __param(3, (0, common_1.Param)('atividadeId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, String]),
+    __metadata("design:returntype", Promise)
+], CoursesInstructorController.prototype, "deletaAtividade", null);
 __decorate([
     (0, common_1.Post)(':courseId/provas'),
     __param(0, (0, common_1.Req)()),

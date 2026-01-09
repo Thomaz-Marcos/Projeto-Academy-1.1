@@ -32,7 +32,7 @@ export class CoursesStudentController {
   @Post(':id/matricular')
   @roles('Estudante', 'Instrutor', 'ADMIN')
   async matricular(@Req() req: AuthRequest, @Param('id') courseId: string) {
-    return this.coursesService.matriculasUserCourse(req.user.uid, courseId);
+    return this.coursesService.matricularAluno(req.user.uid, courseId);
   }
 
   // Ver Aulas
@@ -40,6 +40,18 @@ export class CoursesStudentController {
   @roles('Estudante', 'Instrutor', 'ADMIN')
   async getAulas(@Req() req: AuthRequest, @Param('id') courseId: string) {
     return this.coursesService.getCourseAulasForUser(req.user.uid, courseId);
+  }
+
+  // ver as atividades
+  @Get(':courseId/aulas/:aulaId/atividades')
+  @UseGuards(FirebaseAuthGuard)
+  async getAtividades(@Req() req:AuthRequest,@Param('courseId') courseId:string,@Param('aulaId') aulaId:string){
+    return this.coursesService.getAtividadesDaAula(req.user.uid,req.user.role,courseId,aulaId);
+  }
+  @Post(':courseId/aulas/:aulaId/atividade/:atividadeId/responder')
+  async responderAtividade(@Req() req:AuthRequest,@Param('courseId') courseId:string,@Param('aulaId') aulaId:string,@Param('atividadeId') atividadeId:string,
+@Body() body:ResponderAtividadeDto){
+    return this.coursesService.responderAtividade(req.user.uid,courseId,aulaId,atividadeId,body)
   }
 
   // Concluir Aula
@@ -56,16 +68,18 @@ export class CoursesStudentController {
     return this.coursesService.criaComentario(req.user.uid, body);
   }
 
-  @Get(':courseId/comentarios')
+ @Get(':courseId/comentarios')
   @roles('Estudante', 'Instrutor', 'ADMIN')
   async getComentariosCurso(@Param('courseId') courseId: string, @Query('limit') limit?: number) {
     return this.coursesService.getComentarios(courseId, undefined, limit);
   }
-
-  @Get(':courseId/aulas/:aulaId/comentatrios')
-  @roles('Estudante', 'Instrutor', 'ADMIN')
-  async getComentariosAula(@Param('courseId') courseId: string, @Param('aulaId') aulaId: string, @Query('limit') limit?: number) {
-    return this.coursesService.getComentarios(courseId, aulaId, limit);
+@Get(':courseId/aulas/:aulaId/comentarios')
+  async getComentariosDaAula(
+    @Param('courseId') courseId: string, 
+    @Param('aulaId') aulaId: string,
+    @Query('limit') limit?: number
+  ) {
+    return this.coursesService.getComentariosAula(courseId, aulaId, limit);
   }
 
   // PROVAS E ATIVIDADES (Aluno)
