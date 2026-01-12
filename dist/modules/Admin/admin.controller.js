@@ -108,9 +108,9 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "setAdmin", null);
 __decorate([
-    (0, common_1.Post)('cursos/:id/mudar-instrutor'),
+    (0, common_1.Post)('cursos/:courseId/mudar-instrutor'),
     (0, roles_decorator_1.roles)('ADMIN'),
-    __param(0, (0, common_1.Param)('id')),
+    __param(0, (0, common_1.Param)('courseId')),
     __param(1, (0, common_1.Body)('novoInstrutorUid')),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [String, String]),
@@ -124,10 +124,10 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "getDashboard", null);
 __decorate([
-    (0, common_1.Delete)(':id/arquivados/definitivo'),
+    (0, common_1.Delete)(':courseId/arquivados/definitivo'),
     (0, roles_decorator_1.roles)('ADMIN'),
     __param(0, (0, common_1.Req)()),
-    __param(1, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Param)('courseId')),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", Promise)

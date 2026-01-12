@@ -1,6 +1,6 @@
 import { CoursesService } from '../courses.service';
 import { Request } from 'express';
-import { CreateComentarioDto } from '../dto/comentarios.dto';
+import { CreateComentarioDto, UpdateComentarioDto } from '../dto/comentarios.dto';
 import { ResponderAtividadeDto } from '../dto/responde-atvidade.dto';
 import { ResponderProvaDto } from '../dto/responder-prova.dto';
 interface AuthRequest extends Request {
@@ -62,10 +62,19 @@ export declare class CoursesStudentController {
         createdAt: any;
         id: string;
     }[]>;
-    getComentariosDaAula(courseId: string, aulaId: string, limit?: number): Promise<{
+    getComentariosAula(courseId: string, aulaId: string, limit?: number): Promise<{
         createdAt: any;
         id: string;
     }[]>;
+    editarComentario(req: AuthRequest, courseId: string, comentariosId: string, body: UpdateComentarioDto, aulaId?: string): Promise<{
+        isEdited: boolean;
+        comentario: string;
+        avaliação?: number;
+        id: string;
+    }>;
+    deletaComentario(req: AuthRequest, courseId: string, comentariosId: string, aulaId?: string): Promise<{
+        sucesso: boolean;
+    }>;
     getProvaParaAluno(req: AuthRequest, courseId: string, provaId: string): Promise<{
         prova: {
             id: string;

@@ -4,7 +4,7 @@ import { FirebaseAuthGuard } from '../../auth/firestore-auth.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { roles } from '../../auth/roles.decorator';
 import { Request } from 'express';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiTags,ApiQuery } from '@nestjs/swagger';
 import { CreateComentarioDto, UpdateComentarioDto } from '../dto/comentarios.dto';
 import { ResponderAtividadeDto } from '../dto/responde-atvidade.dto';
 import { ResponderProvaDto } from '../dto/responder-prova.dto';
@@ -73,15 +73,27 @@ export class CoursesStudentController {
   async getComentariosCurso(@Param('courseId') courseId: string, @Query('limit') limit?: number) {
     return this.coursesService.getComentarios(courseId, undefined, limit);
   }
-@Get(':courseId/aulas/:aulaId/comentarios')
-  async getComentariosDaAula(
-    @Param('courseId') courseId: string, 
-    @Param('aulaId') aulaId: string,
-    @Query('limit') limit?: number
-  ) {
-    return this.coursesService.getComentariosAula(courseId, aulaId, limit);
+  @Get(':courseId/aula/:aulaId/comentarios')
+  @roles('Estudante','Instrutor','ADMIN')
+  async getComentariosAula(@Param('courseId') courseId:string,@Param('aulaId') aulaId:string,@Query('limit') limit?:number){
+    return this.coursesService.getComentarios(courseId,aulaId,limit);
   }
 
+  @Patch(':courseId/comentarios/:comentariosId')
+  @roles('Estudante','Instrutor','ADMIN')
+  @ApiQuery({name:'aulaId',required:false,description:'ID da aula(opcional se for curso'})
+  async editarComentario(@Req() req:AuthRequest,@Param('courseId') courseId:string,@Param('comentariosId') comentariosId:string,
+  @Body() body:UpdateComentarioDto,@Query('aulaId') aulaId?:string){
+    return this.coursesService.editarComentario(courseId,aulaId ?? null,comentariosId,req.user.uid,body);
+  }
+  
+  @Delete(':courseId/comentarios/:comentariosId')
+  @roles('Estudante','Instrutor','ADMIN')
+   @ApiQuery({name:'aulaId',required:false,description:'ID da aula(opcional se for curso'})
+  async deletaComentario(@Req() req:AuthRequest,@Param('courseId') courseId:string,@Param('comentariosId') comentariosId:string,
+  @Query('aulaId') aulaId?:string){
+    return this.coursesService.deletaComentario(courseId,aulaId ?? null,comentariosId,req.user.uid,req.user.role);
+  }
   // PROVAS E ATIVIDADES (Aluno)
   @Get(':courseId/provas/:provaId')
   @roles('Estudante', 'Instrutor', 'ADMIN')

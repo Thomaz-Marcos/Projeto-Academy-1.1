@@ -29,6 +29,8 @@ export declare class CoursesService {
     private readonly comentariosSubCollection;
     private readonly avaliacaoSubColletction;
     private readonly FeedbacksCollection;
+    private readonly cursoFeedSubCollection;
+    private readonly aulaFeedSubCollection;
     constructor(firebaseAdminService: FirebaseAdminService, notificaçãoService: NotificaçãoService, eventEmitter2: EventEmitter2);
     private get firestore();
     private sanitizeCurso;
@@ -268,11 +270,8 @@ export declare class CoursesService {
         createdAt: any;
         id: string;
     }[]>;
-    getComentariosAula(courseId: string, aulaId?: string, limit?: number): Promise<{
-        createdAt: any;
-        id: string;
-    }[]>;
     editarComentario(courseId: string, aulaId: string | null, comentarioId: string, userUid: string, data: UpdateComentarioDto): Promise<{
+        isEdited: boolean;
         comentario: string;
         avaliação?: number;
         id: string;

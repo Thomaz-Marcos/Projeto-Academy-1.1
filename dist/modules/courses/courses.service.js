@@ -36,6 +36,8 @@ let CoursesService = CoursesService_1 = class CoursesService {
     comentariosSubCollection = 'Comentarios';
     avaliacaoSubColletction = 'Avaliacoes';
     FeedbacksCollection = 'Feedbacks';
+    cursoFeedSubCollection = 'CursoFeed';
+    aulaFeedSubCollection = 'AulaFeed';
     constructor(firebaseAdminService, notificaçãoService, eventEmitter2) {
         this.firebaseAdminService = firebaseAdminService;
         this.notificaçãoService = notificaçãoService;
@@ -56,21 +58,21 @@ let CoursesService = CoursesService_1 = class CoursesService {
         };
     }
     getComentariosCollection(courseId, aulaId) {
+        const feedbackRoot = this.firestore.collection(this.FeedbacksCollection).doc(courseId);
         if (aulaId) {
-            return this.firestore.collection(this.FeedbacksCollection).doc(courseId).
-                collection(this.aulasSubCollection).doc(aulaId).collection(this.comentariosSubCollection);
+            return feedbackRoot.collection(this.aulaFeedSubCollection).doc(aulaId).collection(this.comentariosSubCollection);
         }
         else {
-            return this.firestore.collection(this.FeedbacksCollection).doc(courseId).collection(this.comentariosSubCollection);
+            return feedbackRoot.collection(this.cursoFeedSubCollection).doc('Geral').collection(this.comentariosSubCollection);
         }
     }
     getAvaliacoesCollection(courseId, aulaId) {
+        const feedbackRoot = this.firestore.collection(this.FeedbacksCollection).doc(courseId);
         if (aulaId) {
-            return this.firestore.collection(this.FeedbacksCollection).doc(courseId).
-                collection(this.aulasSubCollection).doc(aulaId).collection(this.avaliacaoSubColletction);
+            return feedbackRoot.collection(this.aulaFeedSubCollection).doc(aulaId).collection(this.avaliacaoSubColletction);
         }
         else {
-            return this.firestore.collection(this.FeedbacksCollection).doc(courseId).collection(this.avaliacaoSubColletction);
+            return feedbackRoot.collection(this.cursoFeedSubCollection).doc('Geral').collection(this.avaliacaoSubColletction);
         }
     }
     async atualizarMediaAvaliacoes(courseId, aulaId, novaNota) {
@@ -442,16 +444,16 @@ let CoursesService = CoursesService_1 = class CoursesService {
         return { sucesso: true };
     }
     async forceChangeOwner(courseId, novoInstrutorUid) {
-        const docRef = this.firestore.collection(this.cursosCollection).doc(courseId);
-        const snap = await docRef.get();
-        if (!snap.exists) {
+        const docRef = await this.firestore.collectionGroup('Cursos').get();
+        const snap = docRef.docs.find(d => d.id === courseId);
+        if (!snap) {
             throw new common_1.NotAcceptableException('Curso não encontrado');
         }
         const payload = {
             ownerUid: novoInstrutorUid,
             updatedAt: new Date(),
         };
-        await docRef.update(payload);
+        await snap.ref.update(payload);
         return { id: snap.id, ...snap.data(), ...payload };
     }
     async matricularAluno(userUid, courseId) {
@@ -1503,6 +1505,8 @@ let CoursesService = CoursesService_1 = class CoursesService {
             comentario: data.comentario,
             avaliacao: notaParaSalva,
             targetTyper: data.targetTyper,
+            courseId: data.courseId,
+            aulaId: aulaId ?? null,
             createdAt: new Date(),
             updatedAt: new Date(),
             isEdited: false,
@@ -1514,42 +1518,22 @@ let CoursesService = CoursesService_1 = class CoursesService {
     }
     async getComentarios(courseId, aulaId, limit = 20) {
         let query = this.firestore.collectionGroup('Comentarios')
-            .where('courseId', '==', courseId)
-            .where('deleted', '!=', true);
+            .where('courseId', '==', courseId);
         if (aulaId) {
             query = query.where('aulaId', '==', aulaId);
+        }
+        else {
+            query = query.where('targetTyper', '==', 'curso');
         }
         const snapshot = await query
             .orderBy('createdAt', 'desc')
             .limit(limit)
             .get();
-        if (snapshot.empty) {
+        if (snapshot.empty)
             return [];
-        }
-        return snapshot.docs.map(doc => {
-            const data = doc.data();
-            return {
-                id: doc.id,
-                ...data,
-                createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : data.createdAt
-            };
-        });
-    }
-    async getComentariosAula(courseId, aulaId, limit = 20) {
-        let query = this.firestore.collectionGroup('Comentarios')
-            .where('courseId', '==', courseId)
-            .where('deleted', '!=', true);
-        if (aulaId) {
-            query = query.where('aulaId', '==', aulaId);
-        }
-        const snapshot = await query
-            .orderBy('createdAt', 'desc')
-            .limit(limit)
-            .get();
-        if (snapshot.empty) {
-            return [];
-        }
-        return snapshot.docs.map(doc => {
+        return snapshot.docs
+            .filter(doc => doc.data().deleted !== true)
+            .map(doc => {
             const data = doc.data();
             return {
                 id: doc.id,
@@ -1562,17 +1546,19 @@ let CoursesService = CoursesService_1 = class CoursesService {
         const comentariosRef = this.getComentariosCollection(courseId, aulaId || undefined);
         const docRef = comentariosRef.doc(comentarioId);
         const doc = await docRef.get();
-        if (!doc.exists)
-            throw new common_1.NotAcceptableException('Comentários não encontrado');
-        if (doc.data()?.userUid !== userUid) {
-            throw new common_1.NotAcceptableException('Sem permissão');
+        if (!doc.exists) {
+            throw new common_1.NotAcceptableException('Comentario não encontrado');
+        }
+        const docData = doc.data();
+        if (docData?.userUid !== userUid) {
+            throw new common_1.NotAcceptableException('Você não tem permissão para editar este comentário');
         }
         await docRef.update({
-            ...data,
+            comentario: data.comentario,
             updatedAt: new Date(),
             isEdited: true
         });
-        return { id: comentarioId, ...data };
+        return { id: comentarioId, ...docData, ...data, isEdited: true };
     }
     async deletaComentario(courseId, aulaId, comentarioId, userUid, role) {
         const comentariosRef = this.getComentariosCollection(courseId, aulaId || undefined);
@@ -1580,12 +1566,13 @@ let CoursesService = CoursesService_1 = class CoursesService {
         const doc = await docRef.get();
         if (!doc.exists)
             throw new common_1.NotAcceptableException('Comentários não encontrado');
-        if (doc.data()?.userUid !== userUid) {
+        const data = doc.data();
+        const isOwner = data?.userUid === userUid;
+        const isStaff = ['ADMIN', 'Instrutor'].includes(role);
+        if (!isOwner && !isStaff) {
             throw new common_1.NotAcceptableException('Sem permissão');
         }
-        await docRef.update({
-            deleted: true, deletedAt: new Date()
-        });
+        await docRef.delete();
         return { sucesso: true };
     }
 };

@@ -63,9 +63,9 @@ export class AdminController {
     return { success: true, uid: body.uid, role: 'ADMIN' };
   }
 
-  @Post('cursos/:id/mudar-instrutor')
+  @Post('cursos/:courseId/mudar-instrutor')
   @roles('ADMIN')
-  async mudarInstrutor(@Param('id') courseId:string,@Body('novoInstrutorUid') novoInstrutorUid:string){
+  async mudarInstrutor(@Param('courseId') courseId:string,@Body('novoInstrutorUid') novoInstrutorUid:string){
     const curso = await this.coursesService.forceChangeOwner(courseId,novoInstrutorUid);
     return {success: true,curso}
   }
@@ -76,9 +76,9 @@ export class AdminController {
     return this.adminService.getDashboard();
   }
   
-  @Delete(':id/arquivados/definitivo')
+  @Delete(':courseId/arquivados/definitivo')
   @roles('ADMIN')
-  async deleteArquivadosDefinitivos(@Req() req:AuthRequest,@Param('id') id:string){
+  async deleteArquivadosDefinitivos(@Req() req:AuthRequest,@Param('courseId') id:string){
     return this.adminService.deletaCursoArquivado(id,req.user.uid,req.user.role)
   }
   

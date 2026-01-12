@@ -53,8 +53,14 @@ let CoursesStudentController = class CoursesStudentController {
     async getComentariosCurso(courseId, limit) {
         return this.coursesService.getComentarios(courseId, undefined, limit);
     }
-    async getComentariosDaAula(courseId, aulaId, limit) {
-        return this.coursesService.getComentariosAula(courseId, aulaId, limit);
+    async getComentariosAula(courseId, aulaId, limit) {
+        return this.coursesService.getComentarios(courseId, aulaId, limit);
+    }
+    async editarComentario(req, courseId, comentariosId, body, aulaId) {
+        return this.coursesService.editarComentario(courseId, aulaId ?? null, comentariosId, req.user.uid, body);
+    }
+    async deletaComentario(req, courseId, comentariosId, aulaId) {
+        return this.coursesService.deletaComentario(courseId, aulaId ?? null, comentariosId, req.user.uid, req.user.role);
     }
     async getProvaParaAluno(req, courseId, provaId) {
         return this.coursesService.getProvaParaAluno(req.user.uid, courseId, provaId);
@@ -143,14 +149,40 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], CoursesStudentController.prototype, "getComentariosCurso", null);
 __decorate([
-    (0, common_1.Get)(':courseId/aulas/:aulaId/comentarios'),
+    (0, common_1.Get)(':courseId/aula/:aulaId/comentarios'),
+    (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
     __param(0, (0, common_1.Param)('courseId')),
     __param(1, (0, common_1.Param)('aulaId')),
     __param(2, (0, common_1.Query)('limit')),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [String, String, Number]),
     __metadata("design:returntype", Promise)
-], CoursesStudentController.prototype, "getComentariosDaAula", null);
+], CoursesStudentController.prototype, "getComentariosAula", null);
+__decorate([
+    (0, common_1.Patch)(':courseId/comentarios/:comentariosId'),
+    (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
+    (0, swagger_1.ApiQuery)({ name: 'aulaId', required: false, description: 'ID da aula(opcional se for curso' }),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __param(2, (0, common_1.Param)('comentariosId')),
+    __param(3, (0, common_1.Body)()),
+    __param(4, (0, common_1.Query)('aulaId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, comentarios_dto_1.UpdateComentarioDto, String]),
+    __metadata("design:returntype", Promise)
+], CoursesStudentController.prototype, "editarComentario", null);
+__decorate([
+    (0, common_1.Delete)(':courseId/comentarios/:comentariosId'),
+    (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
+    (0, swagger_1.ApiQuery)({ name: 'aulaId', required: false, description: 'ID da aula(opcional se for curso' }),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)('courseId')),
+    __param(2, (0, common_1.Param)('comentariosId')),
+    __param(3, (0, common_1.Query)('aulaId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, String, String]),
+    __metadata("design:returntype", Promise)
+], CoursesStudentController.prototype, "deletaComentario", null);
 __decorate([
     (0, common_1.Get)(':courseId/provas/:provaId'),
     (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
