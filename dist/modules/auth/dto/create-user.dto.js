@@ -11,6 +11,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.createUserDto = void 0;
 const class_validator_1 = require("class-validator");
+const swagger_1 = require("@nestjs/swagger");
 class createUserDto {
     email;
     password;
@@ -18,16 +19,31 @@ class createUserDto {
 }
 exports.createUserDto = createUserDto;
 __decorate([
-    (0, class_validator_1.IsEmail)(),
+    (0, swagger_1.ApiProperty)({
+        description: 'Endereço de e-mail válido do usuário',
+        example: 'aluno@exemplo.com',
+    }),
+    (0, class_validator_1.IsEmail)({}, { message: 'Por favor, forneça um e-mail válido' }),
+    (0, class_validator_1.IsNotEmpty)(),
     __metadata("design:type", String)
 ], createUserDto.prototype, "email", void 0);
 __decorate([
+    (0, swagger_1.ApiProperty)({
+        description: 'Senha de acesso (mínimo de 6 caracteres)',
+        example: 'SenhaForte123!',
+        minLength: 6,
+    }),
     (0, class_validator_1.IsString)(),
-    (0, class_validator_1.MinLength)(6),
+    (0, class_validator_1.MinLength)(6, { message: 'A senha deve ter no mínimo 6 caracteres' }),
     __metadata("design:type", String)
 ], createUserDto.prototype, "password", void 0);
 __decorate([
+    (0, swagger_1.ApiProperty)({
+        description: 'Nome completo ou de exibição do usuário',
+        example: 'João da Silva',
+    }),
     (0, class_validator_1.IsString)(),
+    (0, class_validator_1.IsNotEmpty)({ message: 'O nome de exibição é obrigatório' }),
     __metadata("design:type", String)
 ], createUserDto.prototype, "displayName", void 0);
 //# sourceMappingURL=create-user.dto.js.map

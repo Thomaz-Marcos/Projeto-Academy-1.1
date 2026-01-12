@@ -11,13 +11,18 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ValidateTokenDto = void 0;
 const class_validator_1 = require("class-validator");
+const swagger_1 = require("@nestjs/swagger");
 class ValidateTokenDto {
     token;
 }
 exports.ValidateTokenDto = ValidateTokenDto;
 __decorate([
+    (0, swagger_1.ApiProperty)({
+        description: 'Token JWT (ID Token) gerado pelo Firebase no Client-side',
+        example: 'eyJhbGciOiJSUzI1NiIsImtpZCI6IjZm...',
+    }),
     (0, class_validator_1.IsString)(),
-    (0, class_validator_1.IsNotEmpty)(),
+    (0, class_validator_1.IsNotEmpty)({ message: 'O token é obrigatório' }),
     __metadata("design:type", String)
 ], ValidateTokenDto.prototype, "token", void 0);
 //# sourceMappingURL=validate-token-dto.js.map

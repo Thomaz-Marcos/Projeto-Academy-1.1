@@ -7,6 +7,6 @@ export declare class createAulasDto {
     pdfUrl?: string;
     videoUrl?: string;
     liveUrl?: string;
-    liveStarsAt?: Date;
+    liveStartsAt?: Date;
     liveEndAt?: Date;
 }

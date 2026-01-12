@@ -11,6 +11,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.createCoursesDto = void 0;
 const class_validator_1 = require("class-validator");
+const swagger_1 = require("@nestjs/swagger");
 class createCoursesDto {
     titulo;
     descrição;
@@ -21,31 +22,57 @@ class createCoursesDto {
 }
 exports.createCoursesDto = createCoursesDto;
 __decorate([
+    (0, swagger_1.ApiProperty)({
+        description: 'O titulo princiapal do curso',
+        example: 'Curso de Programação',
+    }),
     (0, class_validator_1.IsString)(),
     (0, class_validator_1.IsNotEmpty)(),
     __metadata("design:type", String)
 ], createCoursesDto.prototype, "titulo", void 0);
 __decorate([
+    (0, swagger_1.ApiPropertyOptional)({
+        description: 'Uma descricação detalhada sobre o conteudo do curso',
+        example: 'Aprenda a cria site em HTML',
+    }),
     (0, class_validator_1.IsString)(),
     (0, class_validator_1.IsOptional)(),
     __metadata("design:type", String)
 ], createCoursesDto.prototype, "descri\u00E7\u00E3o", void 0);
 __decorate([
+    (0, swagger_1.ApiProperty)({
+        description: 'Define se o curso ja está visivel para os alunos',
+        default: true,
+        example: true,
+    }),
     (0, class_validator_1.IsBoolean)(),
     (0, class_validator_1.IsOptional)(),
     __metadata("design:type", Boolean)
 ], createCoursesDto.prototype, "published", void 0);
 __decorate([
+    (0, swagger_1.ApiPropertyOptional)({
+        description: 'Quantidade total de aulas prevista ou ja lançadas',
+        example: 45,
+    }),
     (0, class_validator_1.IsNumber)(),
     (0, class_validator_1.IsOptional)(),
     __metadata("design:type", Number)
 ], createCoursesDto.prototype, "totalAulas", void 0);
 __decorate([
+    (0, swagger_1.ApiProperty)({
+        description: 'Nome da matéria ou categoria a qual o curso pertece',
+        example: 'Back-end'
+    }),
     (0, class_validator_1.IsString)(),
     (0, class_validator_1.IsNotEmpty)(),
     __metadata("design:type", String)
 ], createCoursesDto.prototype, "Materia", void 0);
 __decorate([
+    (0, swagger_1.ApiProperty)({
+        description: 'Flag para soft delete(geralmente começa)',
+        default: false,
+        example: false,
+    }),
     (0, class_validator_1.IsBoolean)(),
     (0, class_validator_1.IsOptional)(),
     __metadata("design:type", Boolean)

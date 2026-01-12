@@ -82,19 +82,19 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], CoursesStudentController.prototype, "getMyCourses", null);
 __decorate([
-    (0, common_1.Post)(':id/matricular'),
+    (0, common_1.Post)(':courseId/matricular'),
     (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
     __param(0, (0, common_1.Req)()),
-    __param(1, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Param)('courseId')),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", Promise)
 ], CoursesStudentController.prototype, "matricular", null);
 __decorate([
-    (0, common_1.Get)(':id/aulas'),
+    (0, common_1.Get)('courseId/aulas'),
     (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
     __param(0, (0, common_1.Req)()),
-    __param(1, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Param)('courseId')),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", Promise)

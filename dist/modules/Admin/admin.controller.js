@@ -20,6 +20,8 @@ const firebase_admin_service_1 = require("../firebase-admin/firebase-admin.servi
 const roles_guard_1 = require("../auth/roles.guard");
 const courses_service_1 = require("./../courses/courses.service");
 const admin_service_1 = require("./admin.service");
+const swagger_1 = require("@nestjs/swagger");
+const admin_dto_1 = require("./admin.dto");
 let AdminController = class AdminController {
     firebaseAdmin;
     coursesService;
@@ -49,8 +51,8 @@ let AdminController = class AdminController {
         await this.firebaseAdmin.setUserRole(body.uid, 'ADMIN');
         return { success: true, uid: body.uid, role: 'ADMIN' };
     }
-    async mudarInstrutor(courseId, novoInstrutorUid) {
-        const curso = await this.coursesService.forceChangeOwner(courseId, novoInstrutorUid);
+    async mudarInstrutor(courseId, body) {
+        const curso = await this.coursesService.forceChangeOwner(courseId, body.novoInstrutorUid);
         return { success: true, curso };
     }
     async getDashboard() {
@@ -59,8 +61,8 @@ let AdminController = class AdminController {
     async deleteArquivadosDefinitivos(req, id) {
         return this.adminService.deletaCursoArquivado(id, req.user.uid, req.user.role);
     }
-    async renomearmateria(nomeAual, novoNome) {
-        return this.adminService.moveMateria(nomeAual, novoNome);
+    async renomearmateria(nomeAual, body) {
+        return this.adminService.moveMateria(nomeAual, body.novoNome);
     }
     async deleteMateria(req, id) {
         return this.adminService.deleteMateriaCompleta(id, req.user.role);
@@ -77,9 +79,10 @@ __decorate([
 __decorate([
     (0, common_1.Post)('set-instrutor'),
     (0, roles_decorator_1.roles)('ADMIN'),
+    (0, swagger_1.ApiOperation)({ summary: 'Promove um usuario a Instrutor' }),
     __param(0, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object]),
+    __metadata("design:paramtypes", [admin_dto_1.SetRoleDto]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "setInstructor", null);
 __decorate([
@@ -101,19 +104,20 @@ __decorate([
 __decorate([
     (0, common_1.Post)('set-admin'),
     (0, common_1.UseGuards)(firestore_auth_guard_1.FirebaseAuthGuard, roles_guard_1.RolesGuard),
+    (0, swagger_1.ApiOperation)({ summary: 'Promove um usuario a ADMIN' }),
     (0, roles_decorator_1.roles)('ADMIN'),
     __param(0, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object]),
+    __metadata("design:paramtypes", [admin_dto_1.SetRoleDto]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "setAdmin", null);
 __decorate([
     (0, common_1.Post)('cursos/:courseId/mudar-instrutor'),
     (0, roles_decorator_1.roles)('ADMIN'),
     __param(0, (0, common_1.Param)('courseId')),
-    __param(1, (0, common_1.Body)('novoInstrutorUid')),
+    __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, String]),
+    __metadata("design:paramtypes", [String, admin_dto_1.ChangeInstructorDto]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "mudarInstrutor", null);
 __decorate([
@@ -136,9 +140,9 @@ __decorate([
     (0, common_1.Patch)('materias/admin/:nomeAtual/renomear'),
     (0, roles_decorator_1.roles)('ADMIN'),
     __param(0, (0, common_1.Param)('nomeAtual')),
-    __param(1, (0, common_1.Body)('novoNome')),
+    __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, String]),
+    __metadata("design:paramtypes", [String, admin_dto_1.RenameMateriaDto]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "renomearmateria", null);
 __decorate([

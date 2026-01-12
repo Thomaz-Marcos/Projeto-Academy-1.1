@@ -17,7 +17,8 @@ import { RolesGuard } from '../auth/roles.guard';
 import { CoursesService } from './../courses/courses.service';
 import { AdminService } from './admin.service';
 import type { AuthRequest } from '../auth/auth-request.interface';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiOperation, ApiProperty, ApiResponse } from '@nestjs/swagger';
+import { SetRoleDto, ChangeInstructorDto, RenameMateriaDto } from './admin.dto';
 
 @UseGuards(FirebaseAuthGuard, RolesGuard)
 @Controller('admin')
@@ -35,7 +36,8 @@ export class AdminController {
 
   @Post('set-instrutor')
   @roles('ADMIN')
-  async setInstructor(@Body() body: { uid: string }) {
+  @ApiOperation({summary:'Promove um usuario a Instrutor'})
+  async setInstructor(@Body() body:SetRoleDto) {
     await this.firebaseAdmin.setUserRole(body.uid, 'Instrutor');
     return { success: true, uid: body.uid, role: 'Instrutor' };
   }
@@ -48,7 +50,6 @@ export class AdminController {
   }
 
   @Delete('users/:uid')
-  
   @roles('ADMIN')
   async deleteUser(@Param('uid') uid: string) {
     await this.firebaseAdmin.deleteUser(uid);
@@ -57,16 +58,17 @@ export class AdminController {
 
   @Post('set-admin')
   @UseGuards(FirebaseAuthGuard, RolesGuard)
+  @ApiOperation({summary:'Promove um usuario a ADMIN'})
   @roles('ADMIN')
-  async setAdmin(@Body() body: { uid: string }) {
+  async setAdmin(@Body() body:SetRoleDto) {
     await this.firebaseAdmin.setUserRole(body.uid, 'ADMIN');
     return { success: true, uid: body.uid, role: 'ADMIN' };
   }
 
   @Post('cursos/:courseId/mudar-instrutor')
   @roles('ADMIN')
-  async mudarInstrutor(@Param('courseId') courseId:string,@Body('novoInstrutorUid') novoInstrutorUid:string){
-    const curso = await this.coursesService.forceChangeOwner(courseId,novoInstrutorUid);
+  async mudarInstrutor(@Param('courseId') courseId:string,@Body() body:ChangeInstructorDto){
+    const curso = await this.coursesService.forceChangeOwner(courseId,body.novoInstrutorUid);
     return {success: true,curso}
   }
 
@@ -84,9 +86,9 @@ export class AdminController {
   
   @Patch('materias/admin/:nomeAtual/renomear')
   @roles('ADMIN')
-  async renomearmateria(@Param('nomeAtual')nomeAual:string,@Body('novoNome')novoNome:string)
+  async renomearmateria(@Param('nomeAtual')nomeAual:string,@Body()body:RenameMateriaDto)
   {
-    return this.adminService.moveMateria(nomeAual,novoNome)
+    return this.adminService.moveMateria(nomeAual,body.novoNome)
   }
     @Delete('materias/:id')
   async deleteMateria(@Req() req: AuthRequest, @Param('id') id: string) {

@@ -29,16 +29,16 @@ export class CoursesStudentController {
   }
 
   // Matricular
-  @Post(':id/matricular')
+  @Post(':courseId/matricular')
   @roles('Estudante', 'Instrutor', 'ADMIN')
-  async matricular(@Req() req: AuthRequest, @Param('id') courseId: string) {
+  async matricular(@Req() req: AuthRequest, @Param('courseId') courseId: string) {
     return this.coursesService.matricularAluno(req.user.uid, courseId);
   }
 
   // Ver Aulas
-  @Get(':id/aulas')
+  @Get('courseId/aulas')
   @roles('Estudante', 'Instrutor', 'ADMIN')
-  async getAulas(@Req() req: AuthRequest, @Param('id') courseId: string) {
+  async getAulas(@Req() req: AuthRequest, @Param('courseId') courseId: string) {
     return this.coursesService.getCourseAulasForUser(req.user.uid, courseId);
   }
 

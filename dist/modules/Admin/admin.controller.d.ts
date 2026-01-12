@@ -2,6 +2,7 @@ import { FirebaseAdminService } from '../firebase-admin/firebase-admin.service';
 import { CoursesService } from './../courses/courses.service';
 import { AdminService } from './admin.service';
 import type { AuthRequest } from '../auth/auth-request.interface';
+import { SetRoleDto, ChangeInstructorDto, RenameMateriaDto } from './admin.dto';
 export declare class AdminController {
     private readonly firebaseAdmin;
     private readonly coursesService;
@@ -12,9 +13,7 @@ export declare class AdminController {
         uid: string;
         role: string;
     }>;
-    setInstructor(body: {
-        uid: string;
-    }): Promise<{
+    setInstructor(body: SetRoleDto): Promise<{
         success: boolean;
         uid: string;
         role: string;
@@ -30,14 +29,12 @@ export declare class AdminController {
         success: boolean;
         uid: string;
     }>;
-    setAdmin(body: {
-        uid: string;
-    }): Promise<{
+    setAdmin(body: SetRoleDto): Promise<{
         success: boolean;
         uid: string;
         role: string;
     }>;
-    mudarInstrutor(courseId: string, novoInstrutorUid: string): Promise<{
+    mudarInstrutor(courseId: string, body: ChangeInstructorDto): Promise<{
         success: boolean;
         curso: {
             ownerUid: string;
@@ -67,7 +64,7 @@ export declare class AdminController {
         sucesso: boolean;
         message: string;
     }>;
-    renomearmateria(nomeAual: string, novoNome: string): Promise<{
+    renomearmateria(nomeAual: string, body: RenameMateriaDto): Promise<{
         success: boolean;
         message: string;
     }>;
