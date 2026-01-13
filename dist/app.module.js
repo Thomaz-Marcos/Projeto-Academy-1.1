@@ -18,6 +18,7 @@ const roles_guard_1 = require("./modules/auth/roles.guard");
 const admin_module_1 = require("./modules/Admin/admin.module");
 const jogo_module_1 = require("./modules/jogo/jogo.module");
 const event_emitter_1 = require("@nestjs/event-emitter");
+const users_module_1 = require("./modules/Usuarios/users.module");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
@@ -30,6 +31,7 @@ exports.AppModule = AppModule = __decorate([
             courses_module_1.CoursesModule,
             admin_module_1.AdminModule,
             jogo_module_1.jogoModule,
+            users_module_1.UsersModule,
             event_emitter_1.EventEmitterModule.forRoot(),
         ],
         controllers: [],

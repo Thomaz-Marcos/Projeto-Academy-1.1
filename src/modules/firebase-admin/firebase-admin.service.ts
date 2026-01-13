@@ -32,6 +32,10 @@ export class FirebaseAdminService {
     return admin.firestore();
   }
 
+  getAuth(){
+    return admin.auth();
+  }
+
      // Função do  Firebase Admin SDK  para enviar mensagens Firebase Cloud Messaging (FCM)
     get messaging(){
       return getMessaging

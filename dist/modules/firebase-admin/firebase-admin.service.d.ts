@@ -6,6 +6,7 @@ export declare class FirebaseAdminService {
     private readonly logger;
     constructor();
     getFirebase(): admin.firestore.Firestore;
+    getAuth(): import("firebase-admin/auth").Auth;
     get messaging(): typeof getMessaging;
     getUserByUid(uid: string): Promise<UserRecord>;
     verifyIdToken(token: string): Promise<import("firebase-admin/auth").DecodedIdToken>;

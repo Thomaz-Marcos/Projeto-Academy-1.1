@@ -68,6 +68,9 @@ let FirebaseAdminService = FirebaseAdminService_1 = class FirebaseAdminService {
     getFirebase() {
         return admin.firestore();
     }
+    getAuth() {
+        return admin.auth();
+    }
     get messaging() {
         return messaging_1.getMessaging;
     }

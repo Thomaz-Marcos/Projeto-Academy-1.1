@@ -9,7 +9,7 @@ import { RolesGuard } from './modules/auth/roles.guard';
 import { AdminModule } from './modules/Admin/admin.module';
 import { jogoModule } from './modules/jogo/jogo.module';
 import { EventEmitterModule } from '@nestjs/event-emitter';
-
+import { UsersModule } from './modules/Usuarios/users.module';
 
 @Module({
   imports: [
@@ -19,6 +19,7 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
     CoursesModule,
     AdminModule,
     jogoModule,
+    UsersModule,
     EventEmitterModule.forRoot(),
   ],
   controllers: [],
