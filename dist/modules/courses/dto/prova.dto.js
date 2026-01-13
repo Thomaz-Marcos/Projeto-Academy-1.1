@@ -14,6 +14,7 @@ const class_validator_1 = require("class-validator");
 const swagger_1 = require("@nestjs/swagger");
 class CreateProvaDto {
     titulo;
+    slung;
     descricao;
     dataInicio;
     dataFim;
@@ -33,6 +34,15 @@ __decorate([
     (0, class_validator_1.IsNotEmpty)(),
     __metadata("design:type", String)
 ], CreateProvaDto.prototype, "titulo", void 0);
+__decorate([
+    (0, swagger_1.ApiProperty)({
+        example: 'Prova-FinalBackEnd',
+        description: 'ID personalizado para o curso(sem espaço). Se for vazio, vai ser gerado um automatico(ex:jamplnPg).'
+    }),
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    __metadata("design:type", String)
+], CreateProvaDto.prototype, "slung", void 0);
 __decorate([
     (0, swagger_1.ApiProperty)({
         description: 'Instruções ou descrição do conteúdo cobrado',

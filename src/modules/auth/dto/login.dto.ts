@@ -4,7 +4,7 @@ import { ApiProperty } from '@nestjs/swagger';
 export class LoginDto {
   @ApiProperty({
     description: 'E-mail cadastrado do usuário',
-    example: 'aluno@exemplo.com',
+    example: 'aluno@gmail.com',
   })
   @IsEmail({}, { message: 'Formato de e-mail inválido' })
   @IsNotEmpty()

@@ -6,8 +6,8 @@ export declare class CoursesPublicController {
     getCursosDisponiveis(): Promise<any[]>;
     getmaterias(): Promise<{
         id: string;
+        nome: any;
+        createdAt: any;
     }[]>;
-    getCursosPorMateria(materia: string): Promise<{
-        id: string;
-    }[]>;
+    getCursosPorMateria(materia: string): Promise<any[]>;
 }

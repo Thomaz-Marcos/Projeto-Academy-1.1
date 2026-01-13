@@ -33,9 +33,7 @@ export declare class CoursesInstructorController {
         sucesso: boolean;
         message: string;
     }>;
-    createAula(req: AuthRequest, courseId: string, body: createAulasDto): Promise<{
-        id: string;
-    }>;
+    createAula(req: AuthRequest, courseId: string, body: createAulasDto): Promise<any>;
     deleteAula(req: AuthRequest, courseId: string, aulaId: string): Promise<{
         sucesso: boolean;
         mensagem: string;
@@ -45,8 +43,10 @@ export declare class CoursesInstructorController {
         message: string;
     }>;
     createAtividade(req: AuthRequest, courseId: string, aulaId: string, body: CreateAtividadeDto): Promise<{
+        id: string;
         createdAt: Date;
         titulo: string;
+        slung?: string;
         descrição: string;
         tipo: import("../dto/create-atividade.dto").AtividadeTipo;
         pontuacaoMaxima: number;
@@ -56,7 +56,6 @@ export declare class CoursesInstructorController {
         opcoes?: string[];
         respostaCorreta?: string;
         pesoNaNota?: number;
-        id: string;
     }>;
     UpdateAtividade(req: AuthRequest, courseId: string, aulaId: string, atividadeId: string, body: UpdateAtividadeDto): Promise<{
         id: string;

@@ -10,9 +10,17 @@ export class createCoursesDto {
   @IsNotEmpty()
   titulo: string;
 
+  @ApiProperty({
+    example:'Curso-Programação-1 ou Programação-em-HTML',
+    description:'ID personalizado para o curso(sem espaço). Se for vazio, vai ser gerado um automatico(ex:jamplnPg).'
+  })
+  @IsString()
+  @IsOptional()
+  slung?:string;
+
   @ApiPropertyOptional({
-    description:'Uma descricação detalhada sobre o conteudo do curso',
-    example:'Aprenda a cria site em HTML',
+    description:'Uma descricação detalhada sobre o conteudo do curso.',
+    example:'Aprenda a cria site em HTML.',
 
   })
   @IsString()
@@ -20,7 +28,7 @@ export class createCoursesDto {
   descrição: string;  
 
   @ApiProperty({
-    description: 'Define se o curso ja está visivel para os alunos',
+    description: 'Define se o curso ja está visivel para os alunos.',
     default:true,
     example:true,
   })

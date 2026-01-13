@@ -1,6 +1,7 @@
 export type TipoQuestaoProva = 'multipla_escolha' | 'verdadeiro_falso' | 'Dissertativa';
 export declare class CreateProvaDto {
     titulo: string;
+    slung: string;
     descricao: string;
     dataInicio: string;
     dataFim: string;

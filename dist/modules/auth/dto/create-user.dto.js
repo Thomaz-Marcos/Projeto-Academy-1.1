@@ -21,7 +21,7 @@ exports.createUserDto = createUserDto;
 __decorate([
     (0, swagger_1.ApiProperty)({
         description: 'Endereço de e-mail válido do usuário',
-        example: 'aluno@exemplo.com',
+        example: 'aluno@gmail.com',
     }),
     (0, class_validator_1.IsEmail)({}, { message: 'Por favor, forneça um e-mail válido' }),
     (0, class_validator_1.IsNotEmpty)(),

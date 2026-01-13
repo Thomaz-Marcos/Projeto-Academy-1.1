@@ -15,15 +15,26 @@ export type conteudoTipo = 'PDF' | 'Video_Gravado' | 'LIVE';
 export class createAulasDto {
   @ApiProperty({
     description: 'Título da aula',
-    example: 'Introdução aos Decorators',
+    example: 'Introdução a Dragon Ball',
   })
   @IsString()
   @IsNotEmpty()
+  @IsOptional()
   titulo: string;
+  
+  @ApiProperty({
+    description: 'ID personalizado para ULR(opcional)',
+    example:'Introdução-a-Dragon Ball',
+    required:false
+  })
+  @IsString()
+  @IsOptional()
+  slung?:string
 
+  
   @ApiProperty({
     description: 'Descrição do conteúdo abordado',
-    example: 'Nesta aula vamos aprender como criar validadores personalizados.',
+    example: 'Nesta aula vamos aprender sobre luta.',
   })
   @IsString()
   @IsNotEmpty()

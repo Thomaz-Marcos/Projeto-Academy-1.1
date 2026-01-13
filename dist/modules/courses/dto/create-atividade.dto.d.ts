@@ -1,6 +1,7 @@
 export type AtividadeTipo = 'Quiz' | 'ExercicioTexto' | 'Upload';
 export declare class CreateAtividadeDto {
     titulo: string;
+    slung?: string;
     descrição: string;
     tipo: AtividadeTipo;
     pontuacaoMaxima: number;

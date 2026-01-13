@@ -20,7 +20,7 @@ exports.LoginDto = LoginDto;
 __decorate([
     (0, swagger_1.ApiProperty)({
         description: 'E-mail cadastrado do usuário',
-        example: 'aluno@exemplo.com',
+        example: 'aluno@gmail.com',
     }),
     (0, class_validator_1.IsEmail)({}, { message: 'Formato de e-mail inválido' }),
     (0, class_validator_1.IsNotEmpty)(),

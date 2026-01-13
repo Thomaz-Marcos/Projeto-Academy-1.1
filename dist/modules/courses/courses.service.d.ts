@@ -109,9 +109,7 @@ export declare class CoursesService {
             criadaEm: any;
         }[];
     }>;
-    createAulas(instrutorUid: string, userRole: string, courseId: string, data: createAulasDto): Promise<{
-        id: string;
-    }>;
+    createAulas(instrutorUid: string, userRole: string, courseId: string, data: createAulasDto): Promise<any>;
     updateAula(courseId: string, aulaId: string, data: any, ownerUid: string, role: string): Promise<{
         id: string;
         message: string;
@@ -134,8 +132,10 @@ export declare class CoursesService {
         mensagem: string;
     }>;
     createAtividade(instrutorUId: string, courseId: string, aulaId: string, data: CreateAtividadeDto): Promise<{
+        id: string;
         createdAt: Date;
         titulo: string;
+        slung?: string;
         descrição: string;
         tipo: AtividadeTipo;
         pontuacaoMaxima: number;
@@ -145,7 +145,6 @@ export declare class CoursesService {
         opcoes?: string[];
         respostaCorreta?: string;
         pesoNaNota?: number;
-        id: string;
     }>;
     updateAtividade(instrutorUid: string, courseId: string, aulaId: string, atividadeId: string, data: UpdateAtividadeDto): Promise<{
         id: string;
@@ -253,10 +252,10 @@ export declare class CoursesService {
     }>;
     getAllMaterias(): Promise<{
         id: string;
+        nome: any;
+        createdAt: any;
     }[]>;
-    getCoursesByMateria(materia: string): Promise<{
-        id: string;
-    }[]>;
+    getCoursesByMateria(materia: string): Promise<any[]>;
     moveCurso(nomeAtual: string, novoNome: string): Promise<{
         success: boolean;
         message: string;

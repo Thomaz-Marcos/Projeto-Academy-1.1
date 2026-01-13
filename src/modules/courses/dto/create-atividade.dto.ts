@@ -20,6 +20,15 @@ export class CreateAtividadeDto {
   @IsNotEmpty()
   titulo: string;
 
+   @ApiProperty({
+    example:'Atividade-de-Decorators',
+    description:'ID personalizado para o curso(sem espaço). Se for vazio, vai ser gerado um automatico(ex:jamplnPg).'
+  })
+
+  @IsString()
+  @IsOptional()
+  slung?:string;
+  
   @ApiProperty({
     description: 'Descrição detalhada do que o aluno deve fazer',
     example: 'Responda as questões abaixo para testar seu conhecimento sobre Class Validators.',

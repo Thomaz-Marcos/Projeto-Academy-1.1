@@ -14,6 +14,7 @@ const class_validator_1 = require("class-validator");
 const swagger_1 = require("@nestjs/swagger");
 class createAulasDto {
     titulo;
+    slung;
     descrição;
     ordem;
     tipo;
@@ -27,16 +28,27 @@ exports.createAulasDto = createAulasDto;
 __decorate([
     (0, swagger_1.ApiProperty)({
         description: 'Título da aula',
-        example: 'Introdução aos Decorators',
+        example: 'Introdução a Dragon Ball',
     }),
     (0, class_validator_1.IsString)(),
     (0, class_validator_1.IsNotEmpty)(),
+    (0, class_validator_1.IsOptional)(),
     __metadata("design:type", String)
 ], createAulasDto.prototype, "titulo", void 0);
 __decorate([
     (0, swagger_1.ApiProperty)({
+        description: 'ID personalizado para ULR(opcional)',
+        example: 'Introdução-a-Dragon Ball',
+        required: false
+    }),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", String)
+], createAulasDto.prototype, "slung", void 0);
+__decorate([
+    (0, swagger_1.ApiProperty)({
         description: 'Descrição do conteúdo abordado',
-        example: 'Nesta aula vamos aprender como criar validadores personalizados.',
+        example: 'Nesta aula vamos aprender sobre luta.',
     }),
     (0, class_validator_1.IsString)(),
     (0, class_validator_1.IsNotEmpty)(),

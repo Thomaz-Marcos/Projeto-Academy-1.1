@@ -4,7 +4,7 @@ import { ApiProperty } from '@nestjs/swagger';
 export class createUserDto {
   @ApiProperty({
     description: 'Endereço de e-mail válido do usuário',
-    example: 'aluno@exemplo.com',
+    example: 'aluno@gmail.com',
   })
   @IsEmail({}, { message: 'Por favor, forneça um e-mail válido' })
   @IsNotEmpty()

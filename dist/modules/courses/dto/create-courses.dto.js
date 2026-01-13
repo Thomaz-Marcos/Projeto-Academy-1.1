@@ -14,6 +14,7 @@ const class_validator_1 = require("class-validator");
 const swagger_1 = require("@nestjs/swagger");
 class createCoursesDto {
     titulo;
+    slung;
     descrição;
     published = true;
     totalAulas;
@@ -31,9 +32,18 @@ __decorate([
     __metadata("design:type", String)
 ], createCoursesDto.prototype, "titulo", void 0);
 __decorate([
+    (0, swagger_1.ApiProperty)({
+        example: 'Curso-Programação-1 ou Programação-em-HTML',
+        description: 'ID personalizado para o curso(sem espaço). Se for vazio, vai ser gerado um automatico(ex:jamplnPg).'
+    }),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", String)
+], createCoursesDto.prototype, "slung", void 0);
+__decorate([
     (0, swagger_1.ApiPropertyOptional)({
-        description: 'Uma descricação detalhada sobre o conteudo do curso',
-        example: 'Aprenda a cria site em HTML',
+        description: 'Uma descricação detalhada sobre o conteudo do curso.',
+        example: 'Aprenda a cria site em HTML.',
     }),
     (0, class_validator_1.IsString)(),
     (0, class_validator_1.IsOptional)(),
@@ -41,7 +51,7 @@ __decorate([
 ], createCoursesDto.prototype, "descri\u00E7\u00E3o", void 0);
 __decorate([
     (0, swagger_1.ApiProperty)({
-        description: 'Define se o curso ja está visivel para os alunos',
+        description: 'Define se o curso ja está visivel para os alunos.',
         default: true,
         example: true,
     }),

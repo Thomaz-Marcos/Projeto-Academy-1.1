@@ -28,6 +28,16 @@ export class CreateProvaDto {
   titulo: string;
 
   @ApiProperty({
+    example:'Prova-FinalBackEnd',
+    description:'ID personalizado para o curso(sem espaço). Se for vazio, vai ser gerado um automatico(ex:jamplnPg).'
+  })
+
+  @IsOptional()
+  @IsString()
+  slung:string;
+
+
+  @ApiProperty({
     description: 'Instruções ou descrição do conteúdo cobrado',
     example: 'Prova cobrindo todos os módulos de NestJS e Firestore.',
   })

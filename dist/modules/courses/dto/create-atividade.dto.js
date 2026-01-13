@@ -14,6 +14,7 @@ const class_validator_1 = require("class-validator");
 const swagger_1 = require("@nestjs/swagger");
 class CreateAtividadeDto {
     titulo;
+    slung;
     descrição;
     tipo;
     pontuacaoMaxima;
@@ -34,6 +35,15 @@ __decorate([
     (0, class_validator_1.IsNotEmpty)(),
     __metadata("design:type", String)
 ], CreateAtividadeDto.prototype, "titulo", void 0);
+__decorate([
+    (0, swagger_1.ApiProperty)({
+        example: 'Atividade-de-Decorators',
+        description: 'ID personalizado para o curso(sem espaço). Se for vazio, vai ser gerado um automatico(ex:jamplnPg).'
+    }),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.IsOptional)(),
+    __metadata("design:type", String)
+], CreateAtividadeDto.prototype, "slung", void 0);
 __decorate([
     (0, swagger_1.ApiProperty)({
         description: 'Descrição detalhada do que o aluno deve fazer',
