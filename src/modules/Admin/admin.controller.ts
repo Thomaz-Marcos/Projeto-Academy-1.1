@@ -8,7 +8,8 @@ import {
   Get,
   Patch,
   Req,
-  Inject
+  Inject,
+  Query
 } from '@nestjs/common';
 import { FirebaseAuthGuard } from '../auth/firestore-auth.guard';
 import { roles } from '../auth/roles.decorator';
@@ -17,9 +18,12 @@ import { RolesGuard } from '../auth/roles.guard';
 import { CoursesService } from './../courses/courses.service';
 import { AdminService } from './admin.service';
 import type { AuthRequest } from '../auth/auth-request.interface';
-import { ApiOperation, ApiProperty, ApiResponse } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiProperty, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { SetRoleDto, ChangeInstructorDto, RenameMateriaDto } from './admin.dto';
+import { ListaUsuarioDto } from './lista-usu.dto';
 
+@ApiTags('ADMIN')
+@ApiBearerAuth()
 @UseGuards(FirebaseAuthGuard, RolesGuard)
 @Controller('admin')
 export class AdminController {
@@ -40,13 +44,6 @@ export class AdminController {
   async setInstructor(@Body() body:SetRoleDto) {
     await this.firebaseAdmin.setUserRole(body.uid, 'Instrutor');
     return { success: true, uid: body.uid, role: 'Instrutor' };
-  }
-
-  @Post('set-Estudante')
-  @roles('ADMIN')
-  async setUser(@Body() body: { uid: string }) {
-    await this.firebaseAdmin.setUserRole(body.uid, 'Estudante');
-    return { success: true, uid: body.uid, role: 'Estudante'};
   }
 
   @Delete('users/:uid')
@@ -91,8 +88,21 @@ export class AdminController {
     return this.adminService.moveMateria(nomeAual,body.novoNome)
   }
     @Delete('materias/:id')
+    @roles('ADMIN')
   async deleteMateria(@Req() req: AuthRequest, @Param('id') id: string) {
     return this.adminService.deleteMateriaCompleta(id, req.user.role);
   }
+
+
+@Get('Usuarios')
+@roles('ADMIN')
+@ApiOperation({ summary: 'Listar usuários com paginação' })
+async listaUsuarios(
+  @Query('limit') limit: number = 20,  // ← Sem DTO
+  @Query('paginaToken') paginaToken?: string
+) {
+  console.log('Params recebidos:', { limit, paginaToken });  // Debug log
+  return this.adminService.listaUsuario(limit, paginaToken);
+}
 
 }

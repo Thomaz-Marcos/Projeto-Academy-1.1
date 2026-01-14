@@ -78,6 +78,37 @@ let AuthService = AuthService_1 = class AuthService {
             localId: json.localId,
         };
     }
+    async updateUser(uid, data) {
+        this.logger.log(`🔄 Iniciando update do usuário ${uid}...`);
+        try {
+            const updateData = {};
+            if (data.displayName)
+                updateData.displayName = data.displayName;
+            if (data.email) {
+                updateData.email = data.email;
+                updateData.emailVerified = false;
+            }
+            if (data.password) {
+                updateData.password = data.password;
+            }
+            if (Object.keys(updateData).length === 0) {
+                throw new common_1.BadRequestException('Nenhum dado enviado.');
+            }
+            const userRecord = await this.firebaseAdminService.getAuth().updateUser(uid, updateData);
+            if (data.password) {
+                await this.firebaseAdminService.getAuth().revokeRefreshTokens(uid);
+            }
+            return {
+                success: true,
+                message: 'Perfil atualizado.',
+                requireLogin: !!data.password
+            };
+        }
+        catch (error) {
+            this.logger.error(`Erro ao atualizar: ${error.message}`);
+            throw error;
+        }
+    }
 };
 exports.AuthService = AuthService;
 exports.AuthService = AuthService = AuthService_1 = __decorate([

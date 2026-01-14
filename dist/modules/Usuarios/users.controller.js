@@ -15,7 +15,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.UsersController = void 0;
 const common_1 = require("@nestjs/common");
 const swagger_1 = require("@nestjs/swagger");
-const atuaUser_dto_1 = require("./dto/atuaUser.dto");
+const atuaUser_dto_1 = require("../auth/dto/atuaUser.dto");
 const firestore_auth_guard_1 = require("../auth/firestore-auth.guard");
 const users_service_1 = require("./users.service");
 let UsersController = class UsersController {

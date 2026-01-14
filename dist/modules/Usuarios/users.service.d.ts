@@ -1,5 +1,5 @@
 import { FirebaseAdminService } from '../firebase-admin/firebase-admin.service';
-import { atuaUserDto } from './dto/atuaUser.dto';
+import { atuaUserDto } from '../auth/dto/atuaUser.dto';
 export declare class UsersService {
     private readonly firebaseAdminService;
     private readonly logger;

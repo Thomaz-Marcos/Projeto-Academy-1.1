@@ -1,8 +1,9 @@
-import { Injectable, UnauthorizedException, Logger } from '@nestjs/common';
+import { Injectable, UnauthorizedException, Logger, BadRequestException } from '@nestjs/common';
 import { DecodedIdToken } from 'firebase-admin/auth';
 import { FirebaseAdminService } from '../firebase-admin/firebase-admin.service';
 import { createUserDto } from './dto/create-user.dto';
 import { LoginDto } from './dto/login.dto';
+import { atuaUserDto } from './dto/atuaUser.dto';
 
 interface FirebaseError {
   code?: string;
@@ -98,4 +99,49 @@ async login(data:LoginDto){
       localId:json.localId,
      };
    }
+
+
+   async updateUser(uid: string, data: atuaUserDto) {
+       this.logger.log(`🔄 Iniciando update do usuário ${uid}...`);
+   
+       try {
+         // 1. Prepara o objeto de atualização
+         const updateData: any = {};
+       
+         // Verifica cada campo do DTO 'data'
+         if (data.displayName) updateData.displayName = data.displayName;
+         
+         if (data.email) {
+             updateData.email = data.email;
+             updateData.emailVerified = false;
+         }
+         
+         if (data.password) {
+             updateData.password = data.password;
+         }
+   
+         if (Object.keys(updateData).length === 0) {
+           throw new BadRequestException('Nenhum dado enviado.');
+         }
+   
+         // 2. Chama o método que criamos no Passo 1
+         const userRecord = await this.firebaseAdminService.getAuth().updateUser(uid, updateData);
+   
+   
+         // 4. Segurança: Revoga tokens se mudou a senha
+         if (data.password) {
+           await this.firebaseAdminService.getAuth().revokeRefreshTokens(uid);
+         }
+   
+         return {
+           success: true,
+           message: 'Perfil atualizado.',
+           requireLogin: !!data.password 
+         };
+   
+       } catch (error) {
+          this.logger.error(`Erro ao atualizar: ${error.message}`);
+          throw error;
+       }
+     }
 }

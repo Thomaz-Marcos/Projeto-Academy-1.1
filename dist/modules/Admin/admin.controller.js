@@ -39,10 +39,6 @@ let AdminController = class AdminController {
         await this.firebaseAdmin.setUserRole(body.uid, 'Instrutor');
         return { success: true, uid: body.uid, role: 'Instrutor' };
     }
-    async setUser(body) {
-        await this.firebaseAdmin.setUserRole(body.uid, 'Estudante');
-        return { success: true, uid: body.uid, role: 'Estudante' };
-    }
     async deleteUser(uid) {
         await this.firebaseAdmin.deleteUser(uid);
         return { success: true, uid };
@@ -67,6 +63,10 @@ let AdminController = class AdminController {
     async deleteMateria(req, id) {
         return this.adminService.deleteMateriaCompleta(id, req.user.role);
     }
+    async listaUsuarios(limit = 20, paginaToken) {
+        console.log('Params recebidos:', { limit, paginaToken });
+        return this.adminService.listaUsuario(limit, paginaToken);
+    }
 };
 exports.AdminController = AdminController;
 __decorate([
@@ -85,14 +85,6 @@ __decorate([
     __metadata("design:paramtypes", [admin_dto_1.SetRoleDto]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "setInstructor", null);
-__decorate([
-    (0, common_1.Post)('set-Estudante'),
-    (0, roles_decorator_1.roles)('ADMIN'),
-    __param(0, (0, common_1.Body)()),
-    __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object]),
-    __metadata("design:returntype", Promise)
-], AdminController.prototype, "setUser", null);
 __decorate([
     (0, common_1.Delete)('users/:uid'),
     (0, roles_decorator_1.roles)('ADMIN'),
@@ -147,13 +139,26 @@ __decorate([
 ], AdminController.prototype, "renomearmateria", null);
 __decorate([
     (0, common_1.Delete)('materias/:id'),
+    (0, roles_decorator_1.roles)('ADMIN'),
     __param(0, (0, common_1.Req)()),
     __param(1, (0, common_1.Param)('id')),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "deleteMateria", null);
+__decorate([
+    (0, common_1.Get)('Usuarios'),
+    (0, roles_decorator_1.roles)('ADMIN'),
+    (0, swagger_1.ApiOperation)({ summary: 'Listar usuários com paginação' }),
+    __param(0, (0, common_1.Query)('limit')),
+    __param(1, (0, common_1.Query)('paginaToken')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Number, String]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "listaUsuarios", null);
 exports.AdminController = AdminController = __decorate([
+    (0, swagger_1.ApiTags)('ADMIN'),
+    (0, swagger_1.ApiBearerAuth)(),
     (0, common_1.UseGuards)(firestore_auth_guard_1.FirebaseAuthGuard, roles_guard_1.RolesGuard),
     (0, common_1.Controller)('admin'),
     __metadata("design:paramtypes", [firebase_admin_service_1.FirebaseAdminService, courses_service_1.CoursesService,

@@ -18,13 +18,6 @@ export declare class AdminController {
         uid: string;
         role: string;
     }>;
-    setUser(body: {
-        uid: string;
-    }): Promise<{
-        success: boolean;
-        uid: string;
-        role: string;
-    }>;
     deleteUser(uid: string): Promise<{
         success: boolean;
         uid: string;
@@ -70,5 +63,18 @@ export declare class AdminController {
     }>;
     deleteMateria(req: AuthRequest, id: string): Promise<{
         message: string;
+    }>;
+    listaUsuarios(limit?: number, paginaToken?: string): Promise<{
+        usuarios: {
+            uid: string;
+            email: string | undefined;
+            nome: string | undefined;
+            foto: string | undefined;
+            cargo: any;
+            status: string;
+            UltimoLogin: string;
+            dataCriacao: string;
+        }[];
+        proximaPagina: string | undefined;
     }>;
 }

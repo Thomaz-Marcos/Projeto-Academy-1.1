@@ -158,5 +158,32 @@ export class AdminService {
         };
     }
 
-    async mudarCurso(courseId:string,){}
+   async listaUsuario(maxResults = 20, nextPageToken?: string) {
+     console.log('Service chamado com:', { maxResults, nextPageToken }); 
+    try {
+        const listaUserResult = await this.firebaseAdmin.getAuth().listUsers(maxResults, nextPageToken);
+
+        const usuarios = listaUserResult.users.map(user => ({
+            uid: user.uid,
+            email: user.email,
+            nome: user.displayName,
+            foto: user.photoURL,
+            cargo: user.customClaims?.role || 'Estudante',
+            status: user.disabled ? 'Banido' : 'Ativo',
+            UltimoLogin: user.metadata.lastSignInTime,
+            dataCriacao: user.metadata.creationTime
+        }));
+
+        return {
+            usuarios,
+            proximaPagina: listaUserResult.pageToken
+        };
+    } catch (error) {
+        this.logger.error('Erro ao listar usuários', error);
+        throw new NotAcceptableException('Erro ao buscar lista de usuários.');
+    }
 }
+
+    }
+
+

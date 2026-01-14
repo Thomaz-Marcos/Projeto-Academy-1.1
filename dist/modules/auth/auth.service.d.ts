@@ -2,6 +2,7 @@ import { DecodedIdToken } from 'firebase-admin/auth';
 import { FirebaseAdminService } from '../firebase-admin/firebase-admin.service';
 import { createUserDto } from './dto/create-user.dto';
 import { LoginDto } from './dto/login.dto';
+import { atuaUserDto } from './dto/atuaUser.dto';
 export declare class AuthService {
     private readonly firebaseAdminService;
     private readonly logger;
@@ -18,5 +19,10 @@ export declare class AuthService {
         refreshToken: any;
         expiresIn: any;
         localId: any;
+    }>;
+    updateUser(uid: string, data: atuaUserDto): Promise<{
+        success: boolean;
+        message: string;
+        requireLogin: boolean;
     }>;
 }

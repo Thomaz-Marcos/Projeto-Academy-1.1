@@ -39,5 +39,17 @@ export declare class AdminService {
         };
         timestamp: string;
     }>;
-    mudarCurso(courseId: string): Promise<void>;
+    listaUsuario(maxResults?: number, nextPageToken?: string): Promise<{
+        usuarios: {
+            uid: string;
+            email: string | undefined;
+            nome: string | undefined;
+            foto: string | undefined;
+            cargo: any;
+            status: string;
+            UltimoLogin: string;
+            dataCriacao: string;
+        }[];
+        proximaPagina: string | undefined;
+    }>;
 }

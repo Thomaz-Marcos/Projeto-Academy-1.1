@@ -1,4 +1,4 @@
-import { Controller, Post, Body, UseGuards, Req } from '@nestjs/common';
+import { Controller, Post, Body, UseGuards, Req, Patch, HttpCode, ForbiddenException, Param, HttpStatus } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { ValidateTokenDto } from './dto/validate-token-dto';
 import { createUserDto } from './dto/create-user.dto';
@@ -7,6 +7,8 @@ import { Public } from './public.decorator';
 import { FirebaseAuthGuard } from './firestore-auth.guard';
 import { Request } from '@nestjs/common';
 import { FirebaseAdminService } from '../firebase-admin/firebase-admin.service';
+import { ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { atuaUserDto } from './dto/atuaUser.dto';
 
 @Controller('Auth')
 export class AuthController {
@@ -47,5 +49,33 @@ async registerFcmToken(
 );
 return{ok:true}
 
+}
+
+
+@Patch(':targetUid')
+@UseGuards(FirebaseAuthGuard)
+@HttpCode(HttpStatus.OK)
+@ApiOperation({
+    summary:'Atualizar perfil de usuario',
+    description:'Permite que um usuario atualize seus proprios dados ou que o Admin atualizer qualque usuario.',
+})
+@ApiResponse({status:200,description:'Usúario atualizado com sucesso'})
+@ApiResponse({status:403,description:'Sem permissão para altera esse usúario'})
+
+@ApiResponse({status:400,description:'Dados inválidos'})
+
+async atulizarUsuario(@Param('targetUid') targetUid:string,@Body() data:atuaUserDto,@Req() req:any){
+    const request = req.user;
+
+    const isOwner = request.uid === targetUid;
+    const isAdmin = request.role === 'ADMIN';
+
+    if(!isOwner && !isAdmin){
+        throw new ForbiddenException({statusCode:403,
+            message:'Você não tem permissão para alterar os dados de outro usúario.',
+            error:'Forbidden'});
+    }
+
+    return this.authService.updateUser(targetUid,data);
 }
 }

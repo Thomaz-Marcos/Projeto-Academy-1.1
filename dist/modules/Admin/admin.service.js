@@ -128,7 +128,30 @@ let AdminService = AdminService_1 = class AdminService {
             timestamp: new Date().toISOString(),
         };
     }
-    async mudarCurso(courseId) { }
+    async listaUsuario(maxResults = 20, nextPageToken) {
+        console.log('Service chamado com:', { maxResults, nextPageToken });
+        try {
+            const listaUserResult = await this.firebaseAdmin.getAuth().listUsers(maxResults, nextPageToken);
+            const usuarios = listaUserResult.users.map(user => ({
+                uid: user.uid,
+                email: user.email,
+                nome: user.displayName,
+                foto: user.photoURL,
+                cargo: user.customClaims?.role || 'Estudante',
+                status: user.disabled ? 'Banido' : 'Ativo',
+                UltimoLogin: user.metadata.lastSignInTime,
+                dataCriacao: user.metadata.creationTime
+            }));
+            return {
+                usuarios,
+                proximaPagina: listaUserResult.pageToken
+            };
+        }
+        catch (error) {
+            this.logger.error('Erro ao listar usuários', error);
+            throw new common_1.NotAcceptableException('Erro ao buscar lista de usuários.');
+        }
+    }
 };
 exports.AdminService = AdminService;
 exports.AdminService = AdminService = AdminService_1 = __decorate([

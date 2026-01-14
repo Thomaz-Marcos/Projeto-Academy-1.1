@@ -21,6 +21,8 @@ const login_dto_1 = require("./dto/login.dto");
 const public_decorator_1 = require("./public.decorator");
 const firestore_auth_guard_1 = require("./firestore-auth.guard");
 const firebase_admin_service_1 = require("../firebase-admin/firebase-admin.service");
+const swagger_1 = require("@nestjs/swagger");
+const atuaUser_dto_1 = require("./dto/atuaUser.dto");
 let AuthController = class AuthController {
     authService;
     firebaseAdminService;
@@ -45,6 +47,17 @@ let AuthController = class AuthController {
             updatedAt: new Date(),
         }, { merge: true });
         return { ok: true };
+    }
+    async atulizarUsuario(targetUid, data, req) {
+        const request = req.user;
+        const isOwner = request.uid === targetUid;
+        const isAdmin = request.role === 'ADMIN';
+        if (!isOwner && !isAdmin) {
+            throw new common_1.ForbiddenException({ statusCode: 403,
+                message: 'Você não tem permissão para alterar os dados de outro usúario.',
+                error: 'Forbidden' });
+        }
+        return this.authService.updateUser(targetUid, data);
     }
 };
 exports.AuthController = AuthController;
@@ -80,6 +93,24 @@ __decorate([
     __metadata("design:paramtypes", [Object, Object]),
     __metadata("design:returntype", Promise)
 ], AuthController.prototype, "registerFcmToken", null);
+__decorate([
+    (0, common_1.Patch)(':targetUid'),
+    (0, common_1.UseGuards)(firestore_auth_guard_1.FirebaseAuthGuard),
+    (0, common_1.HttpCode)(common_1.HttpStatus.OK),
+    (0, swagger_1.ApiOperation)({
+        summary: 'Atualizar perfil de usuario',
+        description: 'Permite que um usuario atualize seus proprios dados ou que o Admin atualizer qualque usuario.',
+    }),
+    (0, swagger_1.ApiResponse)({ status: 200, description: 'Usúario atualizado com sucesso' }),
+    (0, swagger_1.ApiResponse)({ status: 403, description: 'Sem permissão para altera esse usúario' }),
+    (0, swagger_1.ApiResponse)({ status: 400, description: 'Dados inválidos' }),
+    __param(0, (0, common_1.Param)('targetUid')),
+    __param(1, (0, common_1.Body)()),
+    __param(2, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, atuaUser_dto_1.atuaUserDto, Object]),
+    __metadata("design:returntype", Promise)
+], AuthController.prototype, "atulizarUsuario", null);
 exports.AuthController = AuthController = __decorate([
     (0, common_1.Controller)('Auth'),
     __metadata("design:paramtypes", [auth_service_1.AuthService,

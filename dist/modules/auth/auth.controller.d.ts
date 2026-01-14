@@ -3,6 +3,7 @@ import { ValidateTokenDto } from './dto/validate-token-dto';
 import { createUserDto } from './dto/create-user.dto';
 import { LoginDto } from './dto/login.dto';
 import { FirebaseAdminService } from '../firebase-admin/firebase-admin.service';
+import { atuaUserDto } from './dto/atuaUser.dto';
 export declare class AuthController {
     private readonly authService;
     private readonly firebaseAdminService;
@@ -30,5 +31,10 @@ export declare class AuthController {
         token: string;
     }): Promise<{
         ok: boolean;
+    }>;
+    atulizarUsuario(targetUid: string, data: atuaUserDto, req: any): Promise<{
+        success: boolean;
+        message: string;
+        requireLogin: boolean;
     }>;
 }
