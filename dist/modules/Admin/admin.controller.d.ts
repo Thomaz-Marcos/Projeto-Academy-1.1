@@ -13,19 +13,33 @@ export declare class AdminController {
         uid: string;
         role: string;
     }>;
-    setInstructor(body: SetRoleDto): Promise<{
-        success: boolean;
+    setInstrutor(body: SetRoleDto): Promise<{
+        sucesso: boolean;
         uid: string;
-        role: string;
+        email: string | undefined;
+        cargoAnterior: any;
+        cargoAtual: "Estudante" | "Instrutor" | "ADMIN";
+        mensagem: string;
     }>;
     deleteUser(uid: string): Promise<{
         success: boolean;
         uid: string;
     }>;
     setAdmin(body: SetRoleDto): Promise<{
-        success: boolean;
+        sucesso: boolean;
         uid: string;
-        role: string;
+        email: string | undefined;
+        cargoAnterior: any;
+        cargoAtual: "Estudante" | "Instrutor" | "ADMIN";
+        mensagem: string;
+    }>;
+    setEstudante(body: SetRoleDto): Promise<{
+        sucesso: boolean;
+        uid: string;
+        email: string | undefined;
+        cargoAnterior: any;
+        cargoAtual: "Estudante" | "Instrutor" | "ADMIN";
+        mensagem: string;
     }>;
     mudarInstrutor(courseId: string, body: ChangeInstructorDto): Promise<{
         success: boolean;
@@ -51,6 +65,7 @@ export declare class AdminController {
             faixa76a99Snap: number;
             faixa100Snap: number;
         };
+        totalExclusoes: number;
         timestamp: string;
     }>;
     deleteArquivadosDefinitivos(req: AuthRequest, id: string): Promise<{
@@ -76,5 +91,12 @@ export declare class AdminController {
             dataCriacao: string;
         }[];
         proximaPagina: string | undefined;
+    }>;
+    banirUsuario(uid: string, banir: boolean): Promise<{
+        sucesso: boolean;
+        uid: string;
+        email: string | undefined;
+        status: string;
+        mensagem: string;
     }>;
 }

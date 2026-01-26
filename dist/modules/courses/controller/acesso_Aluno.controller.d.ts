@@ -14,12 +14,32 @@ export declare class CoursesStudentController {
     private readonly coursesService;
     constructor(coursesService: CoursesService);
     getMyCourses(req: AuthRequest): Promise<{
-        id: string;
-        titulo: any;
-        descricao: any;
-        capa: any;
-    }[]>;
-    matricular(req: AuthRequest, courseId: string): Promise<any>;
+        materias: {
+            materia: string;
+            totalCursos: number;
+            cursos: any[];
+        }[];
+    }>;
+    matricular(req: AuthRequest, courseId: string): Promise<{
+        sucesso: boolean;
+        message: string;
+        matricula?: undefined;
+        curso?: undefined;
+    } | {
+        sucesso: boolean;
+        message: string;
+        matricula: {
+            id: string;
+            status: string;
+            criadoEm: Date;
+        };
+        curso: {
+            id: string;
+            titulo: any;
+            materia: string;
+            totalAulas: number;
+        };
+    }>;
     getAulas(req: AuthRequest, courseId: string): Promise<{
         curso: {
             id: string;
@@ -47,15 +67,9 @@ export declare class CoursesStudentController {
     concluirAula(req: AuthRequest, courseId: string, aulaId: string): Promise<{
         sucesso: boolean;
         progressoCurso: any;
-        aulasConcluidas: number;
+        aulasConcluidas: any;
         totalAulas: any;
         mensagem: string;
-    } | {
-        sucesso: boolean;
-        progressoCurso: number;
-        aulasConcluidas: number;
-        totalAulas: any;
-        mensagem?: undefined;
     }>;
     criaComentario(req: AuthRequest, body: CreateComentarioDto): Promise<any>;
     getComentariosCurso(courseId: string, limit?: number): Promise<{
@@ -90,10 +104,21 @@ export declare class CoursesStudentController {
             opcoes: any;
         }[];
     }>;
-    responderProva(req: AuthRequest, courseId: string, provaId: string, body: ResponderProvaDto): Promise<any>;
+    responderProva(req: AuthRequest, courseId: string, provaId: string, body: ResponderProvaDto): Promise<{
+        userUid: string;
+        matriculaId: string;
+        courseId: string;
+        provaId: string;
+        respostas: string[];
+        detalhes: any[];
+        notaObtida: number;
+        pontuacaoMaxima: any;
+        respondidaEm: Date;
+        id: string;
+    }>;
     getMeuBoletim(req: AuthRequest): Promise<{
         id: string;
-        courseId: any;
+        courseId: string;
         courseTitle: any;
         progressoCurso: any;
         notaAtividades: any;

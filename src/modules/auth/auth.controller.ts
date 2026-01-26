@@ -1,4 +1,4 @@
-import { Controller, Post, Body, UseGuards, Req, Patch, HttpCode, ForbiddenException, Param, HttpStatus } from '@nestjs/common';
+import { Controller, Post, Body, UseGuards, Req, Patch, HttpCode, ForbiddenException, Param, HttpStatus, Delete } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { ValidateTokenDto } from './dto/validate-token-dto';
 import { createUserDto } from './dto/create-user.dto';
@@ -7,7 +7,7 @@ import { Public } from './public.decorator';
 import { FirebaseAuthGuard } from './firestore-auth.guard';
 import { Request } from '@nestjs/common';
 import { FirebaseAdminService } from '../firebase-admin/firebase-admin.service';
-import { ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { atuaUserDto } from './dto/atuaUser.dto';
 
 @Controller('Auth')
@@ -78,4 +78,16 @@ async atulizarUsuario(@Param('targetUid') targetUid:string,@Body() data:atuaUser
 
     return this.authService.updateUser(targetUid,data);
 }
+
+@Delete('Conta')
+@UseGuards(FirebaseAuthGuard)
+@ApiBearerAuth()
+@ApiOperation({summary:'Excluir minha propria conta'})
+async deletarMinhConta(@Req() req:any){
+  const userUid = req.user.uid;
+  return this.authService.deleteUserAccount(userUid);
+}
+
+
+
 }

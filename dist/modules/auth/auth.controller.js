@@ -59,6 +59,10 @@ let AuthController = class AuthController {
         }
         return this.authService.updateUser(targetUid, data);
     }
+    async deletarMinhConta(req) {
+        const userUid = req.user.uid;
+        return this.authService.deleteUserAccount(userUid);
+    }
 };
 exports.AuthController = AuthController;
 __decorate([
@@ -111,6 +115,16 @@ __decorate([
     __metadata("design:paramtypes", [String, atuaUser_dto_1.atuaUserDto, Object]),
     __metadata("design:returntype", Promise)
 ], AuthController.prototype, "atulizarUsuario", null);
+__decorate([
+    (0, common_1.Delete)('Conta'),
+    (0, common_1.UseGuards)(firestore_auth_guard_1.FirebaseAuthGuard),
+    (0, swagger_1.ApiBearerAuth)(),
+    (0, swagger_1.ApiOperation)({ summary: 'Excluir minha propria conta' }),
+    __param(0, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], AuthController.prototype, "deletarMinhConta", null);
 exports.AuthController = AuthController = __decorate([
     (0, common_1.Controller)('Auth'),
     __metadata("design:paramtypes", [auth_service_1.AuthService,

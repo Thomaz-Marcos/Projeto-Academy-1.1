@@ -87,7 +87,7 @@ let AdminService = AdminService_1 = class AdminService {
     }
     async getDashboard() {
         const firestore = this.db;
-        const totalMatriculasSnap = await firestore.collection('Matriculas').count().get();
+        const totalMatriculasSnap = await firestore.collection('alunos').where('deleted', '==', false).count().get();
         const totalMatriculas = totalMatriculasSnap.data().count ?? 0;
         const cursosPopularesSnap = await firestore.collectionGroup('Cursos')
             .where('published', '==', true)
@@ -100,7 +100,7 @@ let AdminService = AdminService_1 = class AdminService {
             matriculasCount: doc.data().matriculasCount ?? 0,
             totalAulas: doc.data().totalAulas ?? 0,
         }));
-        const retencaoSnap = await firestore.collection('Matriculas')
+        const retencaoSnap = await firestore.collection('alunos').where('deleted', '==', false)
             .where('progressoCurso', '>=', 50)
             .count().get();
         const retidos = retencaoSnap.data().count ?? 0;
@@ -120,11 +120,23 @@ let AdminService = AdminService_1 = class AdminService {
             faixa76a99Snap: faixa76a99Snap.data().count ?? 0,
             faixa100Snap: faixa100Snap.data().count ?? 0,
         };
+        let totalExclusoes = 0;
+        try {
+            const matriculasCanceladasSnap = await firestore.collectionGroup('alunos')
+                .where('deleted', '==', true)
+                .count()
+                .get();
+            totalExclusoes = matriculasCanceladasSnap.data().count ?? 0;
+        }
+        catch (error) {
+            this.logger.warn('Não foi possível contar excluídos (Falta índice?): ' + error.message);
+        }
         return {
             totalMatriculas,
             cursosPopulares,
             retencaoMedia,
             distribuicaoProgresso,
+            totalExclusoes,
             timestamp: new Date().toISOString(),
         };
     }
@@ -150,6 +162,49 @@ let AdminService = AdminService_1 = class AdminService {
         catch (error) {
             this.logger.error('Erro ao listar usuários', error);
             throw new common_1.NotAcceptableException('Erro ao buscar lista de usuários.');
+        }
+    }
+    async banirUsuario(uid, banir) {
+        this.logger.log(`${banir ? 'Banindo' : 'Desbanindo'} usuário:${uid}`);
+        try {
+            const usuario = await this.firebaseAdmin.getUserByUid(uid);
+            await this.firebaseAdmin.getAuth().updateUser(uid, {
+                disabled: banir
+            });
+            if (banir) {
+                await this.firebaseAdmin.revogarTokensRefresh(uid);
+            }
+            return {
+                sucesso: true,
+                uid,
+                email: usuario.email,
+                status: banir ? 'banido' : 'Ativo',
+                mensagem: banir ? 'Usuário banido' : 'Usuário reativado'
+            };
+        }
+        catch (error) {
+            this.logger.error(`Erro ${banir ? 'banir' : 'desbanir'} ${uid}:`, error.message);
+            throw new common_1.NotAcceptableException('Erro ao alterar status do usuário.');
+        }
+    }
+    async promoverUsuario(uid, novoCargo) {
+        this.logger.log(`Promovendo ${uid} → ${novoCargo}`);
+        try {
+            const usuario = await this.firebaseAdmin.getUserByUid(uid);
+            await this.firebaseAdmin.setUserRole(uid, novoCargo);
+            await this.firebaseAdmin.revogarTokensRefresh(uid);
+            return {
+                sucesso: true,
+                uid,
+                email: usuario.email,
+                cargoAnterior: usuario.customClaims?.role || 'Estudante',
+                cargoAtual: novoCargo,
+                mensagem: `Promovido para ${novoCargo}! Faça login novamente.`
+            };
+        }
+        catch (error) {
+            this.logger.error(`Erro promover ${uid}:`, error.message);
+            throw new common_1.NotAcceptableException('Erro ao promover usuário.');
         }
     }
 };

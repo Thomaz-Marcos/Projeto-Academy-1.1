@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException, Logger, BadRequestException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, Logger, BadRequestException, InternalServerErrorException } from '@nestjs/common';
 import { DecodedIdToken } from 'firebase-admin/auth';
 import { FirebaseAdminService } from '../firebase-admin/firebase-admin.service';
 import { createUserDto } from './dto/create-user.dto';
@@ -17,6 +17,7 @@ interface FirebaseError {
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
+  firestore: any;
 
   constructor(private readonly firebaseAdminService: FirebaseAdminService) {}
 
@@ -54,10 +55,10 @@ async createUser(data:createUserDto){
  await this.firebaseAdminService.setUserRole(userRecord.uid, 'Estudante')
 
   return{
-    uid : userRecord.uid,
+    codigoSegurança : userRecord.uid,
     email: userRecord.email,
-    displayName: userRecord.displayName,
-    role: 'Estudante'
+    nome: userRecord.displayName,
+    cargo: 'Estudante'
     };
   }
 
@@ -93,10 +94,10 @@ async login(data:LoginDto){
      const json = await resp.json();
 
      return {
-      idToken: json.idToken,
+      IDToken: json.idToken,
       refreshToken: json.refreshToken,
-      expiresIn: json.expiresIn,
-      localId:json.localId,
+      TempoIn: json.expiresIn,
+      IDdeUsuario:json.localId,
      };
    }
 
@@ -144,4 +145,68 @@ async login(data:LoginDto){
           throw error;
        }
      }
+     // ✅ CORREÇÃO: Acessando o Firestore explicitamente
+  async deleteUserAccount(userUid: string,isAdminAction:boolean= false) {
+    this.logger.log(`🗑️ Excluindo conta e anonimizando dados: ${userUid}`);
+    
+    //
+    const firestore = this.firebaseAdminService.getFirestore(); 
+
+    if (!firestore) {
+      this.logger.error('CRÍTICO: Instância do Firestore não encontrada!');
+      throw new InternalServerErrorException('Erro de conexão com o banco de dados.');
+    }
+
+    const batch = firestore.batch(); // Agora 'firestore' é garantido
+
+    try {
+      // 1. Busca todas as matrículas
+      const matriculasSnap = await firestore.collectionGroup('alunos')
+        .where('userUid', '==', userUid).where('deleted',"!=",true)
+        .get();
+
+      // 2. Anonimiza as matrículas
+      matriculasSnap.docs.forEach((doc) => {
+        batch.update(doc.ref, {
+          deleted: true,
+          deletedAt: new Date(),
+          deleledBy:isAdminAction ? 'Admin' : 'USER',
+          status: isAdminAction ? 'Banido' : 'Cancelado',
+          userName: 'Usuário Excluído',
+          userEmail: `excluido_${userUid.substring(0, 5)}@anonimo.com`,
+        });
+      });
+
+      // 3. Apaga Token de Notificação
+      const tokenRef = firestore.collection('UserNotificationTokens').doc(userUid);
+      batch.delete(tokenRef);
+
+      const comentariosSnap = await firestore.collectionGroup('Comentarios').where('userUid','==',userUid).get();
+      comentariosSnap.docs.forEach((doc) =>{
+        batch.update(doc.ref,{
+          userName:'Usuário excluido',
+          userEmail:'anomino@removido.com',
+          userPhoto: null,
+          deleted:true
+        });
+      });
+
+      // 4. Commit
+      await batch.commit();
+
+      // 5. Apaga do Auth
+      await this.firebaseAdminService.getAuth().deleteUser(userUid);
+
+      return {
+        success: true,
+        message: 'Conta excluída permanentemente.'
+      };
+
+    } catch (error) {
+      this.logger.error(`❌ Falha ao excluir conta ${userUid}:`, error);
+      throw new InternalServerErrorException('Erro ao processar exclusão da conta.');
+    }
+  }
+
 }
+

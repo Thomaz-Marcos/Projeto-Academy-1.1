@@ -37,6 +37,7 @@ export declare class AdminService {
             faixa76a99Snap: number;
             faixa100Snap: number;
         };
+        totalExclusoes: number;
         timestamp: string;
     }>;
     listaUsuario(maxResults?: number, nextPageToken?: string): Promise<{
@@ -51,5 +52,20 @@ export declare class AdminService {
             dataCriacao: string;
         }[];
         proximaPagina: string | undefined;
+    }>;
+    banirUsuario(uid: string, banir: boolean): Promise<{
+        sucesso: boolean;
+        uid: string;
+        email: string | undefined;
+        status: string;
+        mensagem: string;
+    }>;
+    promoverUsuario(uid: string, novoCargo: 'Estudante' | 'Instrutor' | 'ADMIN'): Promise<{
+        sucesso: boolean;
+        uid: string;
+        email: string | undefined;
+        cargoAnterior: any;
+        cargoAtual: "Estudante" | "Instrutor" | "ADMIN";
+        mensagem: string;
     }>;
 }

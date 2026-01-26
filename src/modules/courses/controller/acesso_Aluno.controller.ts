@@ -36,7 +36,7 @@ export class CoursesStudentController {
   }
 
   // Ver Aulas
-  @Get('courseId/aulas')
+  @Get(':courseId/aulas')
   @roles('Estudante', 'Instrutor', 'ADMIN')
   async getAulas(@Req() req: AuthRequest, @Param('courseId') courseId: string) {
     return this.coursesService.getCourseAulasForUser(req.user.uid, courseId);

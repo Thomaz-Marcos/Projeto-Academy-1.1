@@ -28,6 +28,9 @@ export class FirebaseAdminService {
         this.logger.log('Firebase Admin SDK inicializado');
       }
     }
+    getFirestore(){
+      return admin.firestore();
+    }
     getFirebase(){
     return admin.firestore();
   }
@@ -58,6 +61,12 @@ async setUserRole(uid: string, role: 'Estudante' | 'Instrutor' | 'ADMIN'){
 async deleteUser(uid : string){
   await admin.auth().deleteUser(uid);
 }
+
+  async revogarTokensRefresh(uid: string) {
+    this.logger.log(` Revogando tokens refresh do usuário: ${uid}`);
+    await this.getAuth().revokeRefreshTokens(uid);
+    this.logger.log(` Tokens revogados para ${uid}`);
+  }
 
 async createUser(data: createUserDto){
   try{

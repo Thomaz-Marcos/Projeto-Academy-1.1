@@ -65,6 +65,9 @@ let FirebaseAdminService = FirebaseAdminService_1 = class FirebaseAdminService {
             this.logger.log('Firebase Admin SDK inicializado');
         }
     }
+    getFirestore() {
+        return admin.firestore();
+    }
     getFirebase() {
         return admin.firestore();
     }
@@ -88,6 +91,11 @@ let FirebaseAdminService = FirebaseAdminService_1 = class FirebaseAdminService {
     }
     async deleteUser(uid) {
         await admin.auth().deleteUser(uid);
+    }
+    async revogarTokensRefresh(uid) {
+        this.logger.log(` Revogando tokens refresh do usuário: ${uid}`);
+        await this.getAuth().revokeRefreshTokens(uid);
+        this.logger.log(` Tokens revogados para ${uid}`);
     }
     async createUser(data) {
         try {

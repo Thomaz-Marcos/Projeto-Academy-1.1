@@ -85,11 +85,15 @@ export declare class CoursesInstructorController {
     getAlunos(req: AuthRequest, courseId: string): Promise<{
         id: string;
         userUid: any;
-        courseId: any;
+        courseId: string;
         nome: any;
         email: any;
         progresso: any;
         notaFinal: any;
+        createdAt: any;
+        isDeleted: any;
+        status: string;
+        deletedBy: any;
     }[]>;
 }
 export {};

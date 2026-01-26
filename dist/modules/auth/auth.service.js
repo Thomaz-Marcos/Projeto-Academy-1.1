@@ -16,6 +16,7 @@ const firebase_admin_service_1 = require("../firebase-admin/firebase-admin.servi
 let AuthService = AuthService_1 = class AuthService {
     firebaseAdminService;
     logger = new common_1.Logger(AuthService_1.name);
+    firestore;
     constructor(firebaseAdminService) {
         this.firebaseAdminService = firebaseAdminService;
     }
@@ -43,10 +44,10 @@ let AuthService = AuthService_1 = class AuthService {
         const userRecord = await this.firebaseAdminService.createUser(data);
         await this.firebaseAdminService.setUserRole(userRecord.uid, 'Estudante');
         return {
-            uid: userRecord.uid,
+            codigoSegurança: userRecord.uid,
             email: userRecord.email,
-            displayName: userRecord.displayName,
-            role: 'Estudante'
+            nome: userRecord.displayName,
+            cargo: 'Estudante'
         };
     }
     async login(data) {
@@ -72,10 +73,10 @@ let AuthService = AuthService_1 = class AuthService {
         }
         const json = await resp.json();
         return {
-            idToken: json.idToken,
+            IDToken: json.idToken,
             refreshToken: json.refreshToken,
-            expiresIn: json.expiresIn,
-            localId: json.localId,
+            TempoIn: json.expiresIn,
+            IDdeUsuario: json.localId,
         };
     }
     async updateUser(uid, data) {
@@ -107,6 +108,51 @@ let AuthService = AuthService_1 = class AuthService {
         catch (error) {
             this.logger.error(`Erro ao atualizar: ${error.message}`);
             throw error;
+        }
+    }
+    async deleteUserAccount(userUid, isAdminAction = false) {
+        this.logger.log(`🗑️ Excluindo conta e anonimizando dados: ${userUid}`);
+        const firestore = this.firebaseAdminService.getFirestore();
+        if (!firestore) {
+            this.logger.error('CRÍTICO: Instância do Firestore não encontrada!');
+            throw new common_1.InternalServerErrorException('Erro de conexão com o banco de dados.');
+        }
+        const batch = firestore.batch();
+        try {
+            const matriculasSnap = await firestore.collectionGroup('alunos')
+                .where('userUid', '==', userUid).where('deleted', "!=", true)
+                .get();
+            matriculasSnap.docs.forEach((doc) => {
+                batch.update(doc.ref, {
+                    deleted: true,
+                    deletedAt: new Date(),
+                    deleledBy: isAdminAction ? 'Admin' : 'USER',
+                    status: isAdminAction ? 'Banido' : 'Cancelado',
+                    userName: 'Usuário Excluído',
+                    userEmail: `excluido_${userUid.substring(0, 5)}@anonimo.com`,
+                });
+            });
+            const tokenRef = firestore.collection('UserNotificationTokens').doc(userUid);
+            batch.delete(tokenRef);
+            const comentariosSnap = await firestore.collectionGroup('Comentarios').where('userUid', '==', userUid).get();
+            comentariosSnap.docs.forEach((doc) => {
+                batch.update(doc.ref, {
+                    userName: 'Usuário excluido',
+                    userEmail: 'anomino@removido.com',
+                    userPhoto: null,
+                    deleted: true
+                });
+            });
+            await batch.commit();
+            await this.firebaseAdminService.getAuth().deleteUser(userUid);
+            return {
+                success: true,
+                message: 'Conta excluída permanentemente.'
+            };
+        }
+        catch (error) {
+            this.logger.error(`❌ Falha ao excluir conta ${userUid}:`, error);
+            throw new common_1.InternalServerErrorException('Erro ao processar exclusão da conta.');
         }
     }
 };

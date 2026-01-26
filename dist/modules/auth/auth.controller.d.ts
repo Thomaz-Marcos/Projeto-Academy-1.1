@@ -10,16 +10,16 @@ export declare class AuthController {
     constructor(authService: AuthService, firebaseAdminService: FirebaseAdminService);
     validate(Body: ValidateTokenDto): Promise<import("firebase-admin/auth").DecodedIdToken>;
     signup(body: createUserDto): Promise<{
-        uid: string;
+        codigoSegurança: string;
         email: string | undefined;
-        displayName: string | undefined;
-        role: string;
+        nome: string | undefined;
+        cargo: string;
     }>;
     LoginDto(body: LoginDto): Promise<{
-        idToken: any;
+        IDToken: any;
         refreshToken: any;
-        expiresIn: any;
-        localId: any;
+        TempoIn: any;
+        IDdeUsuario: any;
     }>;
     registerFcmToken(req: Request & {
         user: {
@@ -36,5 +36,9 @@ export declare class AuthController {
         success: boolean;
         message: string;
         requireLogin: boolean;
+    }>;
+    deletarMinhConta(req: any): Promise<{
+        success: boolean;
+        message: string;
     }>;
 }

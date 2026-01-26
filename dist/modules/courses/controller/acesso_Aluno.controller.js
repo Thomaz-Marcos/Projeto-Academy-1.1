@@ -91,7 +91,7 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], CoursesStudentController.prototype, "matricular", null);
 __decorate([
-    (0, common_1.Get)('courseId/aulas'),
+    (0, common_1.Get)(':courseId/aulas'),
     (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
     __param(0, (0, common_1.Req)()),
     __param(1, (0, common_1.Param)('courseId')),

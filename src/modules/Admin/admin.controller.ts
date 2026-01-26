@@ -22,7 +22,7 @@ import { ApiBearerAuth, ApiOperation, ApiProperty, ApiResponse, ApiTags } from '
 import { SetRoleDto, ChangeInstructorDto, RenameMateriaDto } from './admin.dto';
 import { ListaUsuarioDto } from './lista-usu.dto';
 
-@ApiTags('ADMIN')
+@ApiTags('Admin')
 @ApiBearerAuth()
 @UseGuards(FirebaseAuthGuard, RolesGuard)
 @Controller('admin')
@@ -38,13 +38,13 @@ export class AdminController {
     return { success: true, uid, role: 'ADMIN' };
   }
 
-  @Post('set-instrutor')
-  @roles('ADMIN')
-  @ApiOperation({summary:'Promove um usuario a Instrutor'})
-  async setInstructor(@Body() body:SetRoleDto) {
-    await this.firebaseAdmin.setUserRole(body.uid, 'Instrutor');
-    return { success: true, uid: body.uid, role: 'Instrutor' };
-  }
+ @Post('set-instrutor')
+@roles('ADMIN')
+@ApiOperation({ summary: 'Promover usuário a Instrutor' })
+async setInstrutor(@Body() body: SetRoleDto) {
+  return this.adminService.promoverUsuario(body.uid, 'Instrutor');
+}
+
 
   @Delete('users/:uid')
   @roles('ADMIN')
@@ -53,14 +53,19 @@ export class AdminController {
     return { success: true, uid };
   }
 
-  @Post('set-admin')
-  @UseGuards(FirebaseAuthGuard, RolesGuard)
-  @ApiOperation({summary:'Promove um usuario a ADMIN'})
-  @roles('ADMIN')
-  async setAdmin(@Body() body:SetRoleDto) {
-    await this.firebaseAdmin.setUserRole(body.uid, 'ADMIN');
-    return { success: true, uid: body.uid, role: 'ADMIN' };
-  }
+ @Post('set-admin')
+@roles('ADMIN')
+@ApiOperation({ summary: 'Promover usuário a Admin' })
+async setAdmin(@Body() body: SetRoleDto) {
+  return this.adminService.promoverUsuario(body.uid, 'ADMIN');
+}
+
+@Post('set-estudante')
+@roles('ADMIN')
+@ApiOperation({ summary: 'Rebaixar usuário para Estudante' })
+async setEstudante(@Body() body: SetRoleDto) {
+  return this.adminService.promoverUsuario(body.uid, 'Estudante');
+}
 
   @Post('cursos/:courseId/mudar-instrutor')
   @roles('ADMIN')
@@ -103,6 +108,13 @@ async listaUsuarios(
 ) {
   console.log('Params recebidos:', { limit, paginaToken });  // Debug log
   return this.adminService.listaUsuario(limit, paginaToken);
+}
+
+@Patch('users/:uid/banir')
+@roles('ADMIN')
+@ApiOperation({ summary: 'Banir (true) ou desbanir (false) usuário' })
+async banirUsuario(@Param('uid') uid: string, @Body('banir') banir: boolean) {
+  return this.adminService.banirUsuario(uid, banir);
 }
 
 }

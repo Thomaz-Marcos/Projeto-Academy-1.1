@@ -21,27 +21,42 @@ let AulasCompletasGuard = class AulasCompletasGuard {
         return this.firebaseAdminService.getFirebase();
     }
     async canActivate(context) {
-        const req = context.switchToHttp().getRequest();
-        const user = req.user;
-        const courseId = req.params.courseId;
-        if (!user || !courseId) {
-            throw new common_1.ForbiddenException('Dados inválidos para verificar liberação de prova.');
+        let userUid;
+        let courseId;
+        try {
+            const req = context.switchToHttp().getRequest();
+            const user = req.user;
+            userUid = user?.uid;
+            courseId = req.params.courseId;
+            if (!userUid || !courseId) {
+                throw new common_1.ForbiddenException('Dados inválidos para verificar liberação de prova.');
+            }
+            const matriculasSnap = await this.firestore
+                .collection('Matriculas')
+                .doc(courseId)
+                .collection('alunos')
+                .where('userUid', '==', userUid)
+                .where('deleted', '!=', true)
+                .limit(1)
+                .get();
+            if (matriculasSnap.empty) {
+                throw new common_1.ForbiddenException('Você não está matriculado neste curso.');
+            }
+            const mData = matriculasSnap.docs[0].data();
+            const totalAulas = mData.totalAulas ?? 0;
+            const aulasConcluidas = mData.aulasConcluidas ?? 0;
+            if (!totalAulas || totalAulas <= 0) {
+                throw new common_1.ForbiddenException('Curso sem aulas configuradas. Prova não pode ser liberada.');
+            }
+            if (aulasConcluidas < totalAulas) {
+                throw new common_1.ForbiddenException('Você ainda não concluiu todas as aulas deste curso para fazer a prova.');
+            }
+            return true;
         }
-        const matriculasSnap = await this.firestore.collection('Matriculas').where('userUid', '==', user.uid).
-            where('courseId', '==', courseId).limit(1).get();
-        if (matriculasSnap.empty) {
-            throw new common_1.ForbiddenException('Você não está matriculado neste curso.');
+        catch (error) {
+            console.error('🔥 AulasCompletasGuard:', error?.message, { courseId, userUid });
+            throw new common_1.ForbiddenException(`Aulas incompletas: ${error?.message}`);
         }
-        const mData = matriculasSnap.docs[0].data();
-        const totalAulas = mData.totalAulas ?? 0;
-        const aulasConcluidas = mData.aulasConcluidas ?? 0;
-        if (!totalAulas || totalAulas <= 0) {
-            throw new common_1.ForbiddenException('Curso sem aulas configuradas.Prova não pode ser liberada.');
-        }
-        if (aulasConcluidas < totalAulas) {
-            throw new common_1.ForbiddenException('Você ainda não concluiu todas as aulas deste curso para fazer a prova.');
-        }
-        return true;
     }
 };
 exports.AulasCompletasGuard = AulasCompletasGuard;

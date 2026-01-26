@@ -99,15 +99,11 @@ export class AdminService {
         }
     }
 
-    async getDashboard() {
-        // Agora usamos o getter this.db para ficar padronizado
-        const firestore = this.db; 
-
-        // 1. Total Matrículas
-        const totalMatriculasSnap = await firestore.collection('Matriculas').count().get();
+      async getDashboard() {
+        const firestore = this.db;
+        const totalMatriculasSnap = await firestore.collection('alunos').where('deleted','==',false).count().get();
         const totalMatriculas = totalMatriculasSnap.data().count ?? 0;
 
-        // 2. Cursos Populares 
         const cursosPopularesSnap = await firestore.collectionGroup('Cursos')
             .where('published', '==', true)
             .orderBy('matriculasCount', 'desc')
@@ -121,15 +117,14 @@ export class AdminService {
             totalAulas: doc.data().totalAulas ?? 0,
         }));
 
-        // 3. Retenção
-        const retencaoSnap = await firestore.collection('Matriculas')
+        
+        const retencaoSnap = await firestore.collection('alunos').where('deleted','==',false)
             .where('progressoCurso', '>=', 50)
             .count().get();
 
         const retidos = retencaoSnap.data().count ?? 0;
         const retencaoMedia = totalMatriculas > 0 ? Math.round((retidos / totalMatriculas) * 100) : 0;
-
-        // 4. Distribuição de Progresso
+  // 4. Distribuição de Progresso
         const matriculasRef = firestore.collection('Matriculas');
 
         const [faixa0a25Snap, faixa26a50Snap, faixa51a75Snap, faixa76a99Snap, faixa100Snap] =
@@ -149,14 +144,27 @@ export class AdminService {
             faixa100Snap: faixa100Snap.data().count ?? 0,
         };
 
+        let totalExclusoes = 0;
+        try {
+            const matriculasCanceladasSnap = await firestore.collectionGroup('alunos')
+                .where('deleted', '==', true)
+                .count()
+                .get();
+            totalExclusoes = matriculasCanceladasSnap.data().count ?? 0;
+        } catch (error) {
+            this.logger.warn('Não foi possível contar excluídos (Falta índice?): ' + error.message);
+        }
+
         return {
             totalMatriculas,
             cursosPopulares,
             retencaoMedia,
             distribuicaoProgresso,
+            totalExclusoes,
             timestamp: new Date().toISOString(),
         };
     }
+
 
    async listaUsuario(maxResults = 20, nextPageToken?: string) {
      console.log('Service chamado com:', { maxResults, nextPageToken }); 
@@ -182,6 +190,60 @@ export class AdminService {
         this.logger.error('Erro ao listar usuários', error);
         throw new NotAcceptableException('Erro ao buscar lista de usuários.');
     }
+}
+
+
+ async banirUsuario(uid:string,banir:boolean){
+    this.logger.log(`${banir ? 'Banindo' : 'Desbanindo'} usuário:${uid}`);
+
+    try{
+        const usuario = await this.firebaseAdmin.getUserByUid(uid);
+
+        await this.firebaseAdmin.getAuth().updateUser(uid,{
+            disabled:banir
+        });
+
+        if(banir){
+            await this.firebaseAdmin.revogarTokensRefresh(uid);
+        }
+
+        return{
+            sucesso:true,
+            uid,
+            email:usuario.email,
+            status: banir ? 'banido' : 'Ativo',
+            mensagem: banir ? 'Usuário banido' :'Usuário reativado'
+        }
+    }catch (error: any) {
+    this.logger.error(`Erro ${banir ? 'banir' : 'desbanir'} ${uid}:`, error.message);
+    throw new NotAcceptableException('Erro ao alterar status do usuário.');
+  }
+ }
+
+ async promoverUsuario(uid: string, novoCargo: 'Estudante' | 'Instrutor' | 'ADMIN') {
+  this.logger.log(`Promovendo ${uid} → ${novoCargo}`);
+
+  try {
+    const usuario = await this.firebaseAdmin.getUserByUid(uid);
+    
+    // Define cargo
+    await this.firebaseAdmin.setUserRole(uid, novoCargo);
+    
+    // Revoga tokens (força novo login com cargo atualizado)
+    await this.firebaseAdmin.revogarTokensRefresh(uid);
+
+    return {
+      sucesso: true,
+      uid,
+      email: usuario.email,
+      cargoAnterior: usuario.customClaims?.role || 'Estudante',
+      cargoAtual: novoCargo,
+      mensagem: `Promovido para ${novoCargo}! Faça login novamente.`
+    };
+  } catch (error: any) {
+    this.logger.error(`Erro promover ${uid}:`, error.message);
+    throw new NotAcceptableException('Erro ao promover usuário.');
+  }
 }
 
     }

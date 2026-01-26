@@ -6,23 +6,28 @@ import { atuaUserDto } from './dto/atuaUser.dto';
 export declare class AuthService {
     private readonly firebaseAdminService;
     private readonly logger;
+    firestore: any;
     constructor(firebaseAdminService: FirebaseAdminService);
     validateToken(idToken: string): Promise<DecodedIdToken>;
     createUser(data: createUserDto): Promise<{
-        uid: string;
+        codigoSegurança: string;
         email: string | undefined;
-        displayName: string | undefined;
-        role: string;
+        nome: string | undefined;
+        cargo: string;
     }>;
     login(data: LoginDto): Promise<{
-        idToken: any;
+        IDToken: any;
         refreshToken: any;
-        expiresIn: any;
-        localId: any;
+        TempoIn: any;
+        IDdeUsuario: any;
     }>;
     updateUser(uid: string, data: atuaUserDto): Promise<{
         success: boolean;
         message: string;
         requireLogin: boolean;
+    }>;
+    deleteUserAccount(userUid: string, isAdminAction?: boolean): Promise<{
+        success: boolean;
+        message: string;
     }>;
 }

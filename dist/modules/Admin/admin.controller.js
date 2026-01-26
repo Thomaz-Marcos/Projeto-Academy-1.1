@@ -35,17 +35,18 @@ let AdminController = class AdminController {
         await this.firebaseAdmin.setUserRole(uid, 'ADMIN');
         return { success: true, uid, role: 'ADMIN' };
     }
-    async setInstructor(body) {
-        await this.firebaseAdmin.setUserRole(body.uid, 'Instrutor');
-        return { success: true, uid: body.uid, role: 'Instrutor' };
+    async setInstrutor(body) {
+        return this.adminService.promoverUsuario(body.uid, 'Instrutor');
     }
     async deleteUser(uid) {
         await this.firebaseAdmin.deleteUser(uid);
         return { success: true, uid };
     }
     async setAdmin(body) {
-        await this.firebaseAdmin.setUserRole(body.uid, 'ADMIN');
-        return { success: true, uid: body.uid, role: 'ADMIN' };
+        return this.adminService.promoverUsuario(body.uid, 'ADMIN');
+    }
+    async setEstudante(body) {
+        return this.adminService.promoverUsuario(body.uid, 'Estudante');
     }
     async mudarInstrutor(courseId, body) {
         const curso = await this.coursesService.forceChangeOwner(courseId, body.novoInstrutorUid);
@@ -67,6 +68,9 @@ let AdminController = class AdminController {
         console.log('Params recebidos:', { limit, paginaToken });
         return this.adminService.listaUsuario(limit, paginaToken);
     }
+    async banirUsuario(uid, banir) {
+        return this.adminService.banirUsuario(uid, banir);
+    }
 };
 exports.AdminController = AdminController;
 __decorate([
@@ -79,12 +83,12 @@ __decorate([
 __decorate([
     (0, common_1.Post)('set-instrutor'),
     (0, roles_decorator_1.roles)('ADMIN'),
-    (0, swagger_1.ApiOperation)({ summary: 'Promove um usuario a Instrutor' }),
+    (0, swagger_1.ApiOperation)({ summary: 'Promover usuário a Instrutor' }),
     __param(0, (0, common_1.Body)()),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [admin_dto_1.SetRoleDto]),
     __metadata("design:returntype", Promise)
-], AdminController.prototype, "setInstructor", null);
+], AdminController.prototype, "setInstrutor", null);
 __decorate([
     (0, common_1.Delete)('users/:uid'),
     (0, roles_decorator_1.roles)('ADMIN'),
@@ -95,14 +99,22 @@ __decorate([
 ], AdminController.prototype, "deleteUser", null);
 __decorate([
     (0, common_1.Post)('set-admin'),
-    (0, common_1.UseGuards)(firestore_auth_guard_1.FirebaseAuthGuard, roles_guard_1.RolesGuard),
-    (0, swagger_1.ApiOperation)({ summary: 'Promove um usuario a ADMIN' }),
     (0, roles_decorator_1.roles)('ADMIN'),
+    (0, swagger_1.ApiOperation)({ summary: 'Promover usuário a Admin' }),
     __param(0, (0, common_1.Body)()),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [admin_dto_1.SetRoleDto]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "setAdmin", null);
+__decorate([
+    (0, common_1.Post)('set-estudante'),
+    (0, roles_decorator_1.roles)('ADMIN'),
+    (0, swagger_1.ApiOperation)({ summary: 'Rebaixar usuário para Estudante' }),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [admin_dto_1.SetRoleDto]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "setEstudante", null);
 __decorate([
     (0, common_1.Post)('cursos/:courseId/mudar-instrutor'),
     (0, roles_decorator_1.roles)('ADMIN'),
@@ -156,8 +168,18 @@ __decorate([
     __metadata("design:paramtypes", [Number, String]),
     __metadata("design:returntype", Promise)
 ], AdminController.prototype, "listaUsuarios", null);
+__decorate([
+    (0, common_1.Patch)('users/:uid/banir'),
+    (0, roles_decorator_1.roles)('ADMIN'),
+    (0, swagger_1.ApiOperation)({ summary: 'Banir (true) ou desbanir (false) usuário' }),
+    __param(0, (0, common_1.Param)('uid')),
+    __param(1, (0, common_1.Body)('banir')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Boolean]),
+    __metadata("design:returntype", Promise)
+], AdminController.prototype, "banirUsuario", null);
 exports.AdminController = AdminController = __decorate([
-    (0, swagger_1.ApiTags)('ADMIN'),
+    (0, swagger_1.ApiTags)('Admin'),
     (0, swagger_1.ApiBearerAuth)(),
     (0, common_1.UseGuards)(firestore_auth_guard_1.FirebaseAuthGuard, roles_guard_1.RolesGuard),
     (0, common_1.Controller)('admin'),
