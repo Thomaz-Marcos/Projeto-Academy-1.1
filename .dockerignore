@@ -1,0 +1,9 @@
+node_modules
+dist
+.git
+.gitignore
+.env
+firebase-service-account.json
+docker-compose.yml
+Dockerfile
+README.md

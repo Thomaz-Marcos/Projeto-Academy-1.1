@@ -8,24 +8,27 @@ import { getAuth, UserRecord  } from 'firebase-admin/auth';
 import { getMessaging } from 'firebase-admin/messaging';
 
 dotenv.config();
-
-const serviceAccountPath = path.join(__dirname,'..','..','..','firebase-service-account.json');
-const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath,'utf8'));
-
 @Injectable()
 export class FirebaseAdminService {
   
     private readonly logger = new Logger(FirebaseAdminService.name);
   
     constructor() {
-      if (!admin.apps.length) {
+      if(!admin.app.length){
+        const privateKey = process.env.FIREBASE_PRIVATE_KEY ?
+        process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g,'\n') : undefined;
+        if(!privateKey){
+          this.logger.error('Critico:FIREBASE_PRIVATE_KEY não enoontrado nas variaveis de ambiente!');
+        }
         admin.initializeApp({
-          credential: admin.credential.cert(
-            serviceAccount as admin.ServiceAccount,
-          ),
-          storageBucket: process.env.FIREBASE_STORAGE_BUCKET,
+          credential:admin.credential.cert({
+            projectId:process.env.FIREBASE_PROJECT_ID,
+            clientEmail:process.env.FIREBASE_CLIENT_EMAIL,
+            privateKey:privateKey,
+          }),
+          storageBucket:process.env.FIREBASE_STORAGE_BUCKET,
         });
-        this.logger.log('Firebase Admin SDK inicializado');
+        this.logger.log('Firebase admin SDK inicializado via variáveis de ambiente');
       }
     }
     getFirestore(){
@@ -38,10 +41,11 @@ export class FirebaseAdminService {
   getAuth(){
     return admin.auth();
   }
-
-     // Função do  Firebase Admin SDK  para enviar mensagens Firebase Cloud Messaging (FCM)
+    getStorage(){
+      return admin.storage();
+    }
     get messaging(){
-      return getMessaging
+      return getMessaging();
     }
  
   async getUserByUid(uid: string): Promise<UserRecord> {

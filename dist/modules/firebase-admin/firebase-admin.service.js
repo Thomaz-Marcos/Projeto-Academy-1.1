@@ -47,22 +47,27 @@ exports.FirebaseAdminService = void 0;
 const common_1 = require("@nestjs/common");
 const admin = __importStar(require("firebase-admin"));
 const dotenv = __importStar(require("dotenv"));
-const path = __importStar(require("path"));
-const fs = __importStar(require("fs"));
 const auth_1 = require("firebase-admin/auth");
 const messaging_1 = require("firebase-admin/messaging");
 dotenv.config();
-const serviceAccountPath = path.join(__dirname, '..', '..', '..', 'firebase-service-account.json');
-const serviceAccount = JSON.parse(fs.readFileSync(serviceAccountPath, 'utf8'));
 let FirebaseAdminService = FirebaseAdminService_1 = class FirebaseAdminService {
     logger = new common_1.Logger(FirebaseAdminService_1.name);
     constructor() {
-        if (!admin.apps.length) {
+        if (!admin.app.length) {
+            const privateKey = process.env.FIREBASE_PRIVATE_KEY ?
+                process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n') : undefined;
+            if (!privateKey) {
+                this.logger.error('Critico:FIREBASE_PRIVATE_KEY não enoontrado nas variaveis de ambiente!');
+            }
             admin.initializeApp({
-                credential: admin.credential.cert(serviceAccount),
+                credential: admin.credential.cert({
+                    projectId: process.env.FIREBASE_PROJECT_ID,
+                    clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+                    privateKey: privateKey,
+                }),
                 storageBucket: process.env.FIREBASE_STORAGE_BUCKET,
             });
-            this.logger.log('Firebase Admin SDK inicializado');
+            this.logger.log('Firebase admin SDK inicializado via variáveis de ambiente');
         }
     }
     getFirestore() {
@@ -74,8 +79,11 @@ let FirebaseAdminService = FirebaseAdminService_1 = class FirebaseAdminService {
     getAuth() {
         return admin.auth();
     }
+    getStorage() {
+        return admin.storage();
+    }
     get messaging() {
-        return messaging_1.getMessaging;
+        return (0, messaging_1.getMessaging)();
     }
     async getUserByUid(uid) {
         const userRecord = await (0, auth_1.getAuth)().getUser(uid);

@@ -3,36 +3,33 @@ import {
   InternalServerErrorException,
   Logger,
 } from '@nestjs/common';
-import * as admin from 'firebase-admin';
 import { Bucket, File } from '@google-cloud/storage';
+import { FirebaseAdminService } from '../firebase-admin/firebase-admin.service'; 
 
 export interface UploadFileInput {
   filename: string;
   buffer: Buffer;
   mimeType: string;
 }
-
 @Injectable()
 export class StorageService {
-  private readonly bucket: Bucket;
   private readonly logger = new Logger(StorageService.name);
 
-  constructor() {
-    // Garante que o Firebase está inicializado
-    if (!admin.apps.length) {
-      throw new Error(
-        'Firebase Admin não foi inicializado. Verifique o FirebaseAdminModule.',
-      );
-    }
+  constructor(private readonly firebaseAdminService: FirebaseAdminService) {}
 
-    this.bucket = admin.storage().bucket();
+ 
+  private get bucket(): Bucket {
+   
+    return this.firebaseAdminService.getStorage().bucket();
+  
   }
 
   /** Upload de arquivo para o Storage */
   async uploadFile(file: UploadFileInput) {
     const { filename, buffer, mimeType } = file;
-
     const filePath = `uploads/${Date.now()}-${filename}`;
+    
+    // Usa o getter this.bucket
     const fileRef: File = this.bucket.file(filePath);
 
     try {
@@ -64,9 +61,7 @@ export class StorageService {
     try {
       const file: File = this.bucket.file(filePath);
       const [contents] = await file.download();
-
       this.logger.log(`Arquivo baixado: ${filePath}`);
-
       return contents;
     } catch (error) {
       this.logger.error('Erro ao baixar arquivo:', error);
@@ -81,7 +76,6 @@ export class StorageService {
     try {
       const file: File = this.bucket.file(filePath);
       await file.delete();
-
       this.logger.log(`Arquivo removido: ${filePath}`);
     } catch (error) {
       this.logger.error('Erro ao deletar arquivo:', error);
@@ -95,12 +89,10 @@ export class StorageService {
   async getSignedUrl(filePath: string, expiresInMinutes = 60): Promise<string> {
     try {
       const file: File = this.bucket.file(filePath);
-
       const [url] = await file.getSignedUrl({
         action: 'read',
         expires: Date.now() + expiresInMinutes * 60 * 1000,
       });
-
       return url;
     } catch (error) {
       this.logger.error('Erro ao gerar URL assinada:', error);

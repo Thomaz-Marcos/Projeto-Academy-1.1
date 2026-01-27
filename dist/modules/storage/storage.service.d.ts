@@ -1,12 +1,14 @@
+import { FirebaseAdminService } from '../firebase-admin/firebase-admin.service';
 export interface UploadFileInput {
     filename: string;
     buffer: Buffer;
     mimeType: string;
 }
 export declare class StorageService {
-    private readonly bucket;
+    private readonly firebaseAdminService;
     private readonly logger;
-    constructor();
+    constructor(firebaseAdminService: FirebaseAdminService);
+    private get bucket();
     uploadFile(file: UploadFileInput): Promise<{
         path: string;
         url: string;

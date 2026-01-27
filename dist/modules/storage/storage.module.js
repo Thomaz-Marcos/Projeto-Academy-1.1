@@ -9,11 +9,13 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.StorageModule = void 0;
 const common_1 = require("@nestjs/common");
 const storage_service_1 = require("./storage.service");
+const firebase_admin_module_1 = require("../firebase-admin/firebase-admin.module");
 let StorageModule = class StorageModule {
 };
 exports.StorageModule = StorageModule;
 exports.StorageModule = StorageModule = __decorate([
     (0, common_1.Module)({
+        imports: [firebase_admin_module_1.FirebaseAdminModule],
         providers: [storage_service_1.StorageService],
         exports: [storage_service_1.StorageService],
     })
