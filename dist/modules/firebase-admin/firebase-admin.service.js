@@ -38,26 +38,24 @@ var __importStar = (this && this.__importStar) || (function () {
         return result;
     };
 })();
-var __metadata = (this && this.__metadata) || function (k, v) {
-    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
-};
 var FirebaseAdminService_1;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.FirebaseAdminService = void 0;
 const common_1 = require("@nestjs/common");
 const admin = __importStar(require("firebase-admin"));
 const dotenv = __importStar(require("dotenv"));
-const auth_1 = require("firebase-admin/auth");
 const messaging_1 = require("firebase-admin/messaging");
 dotenv.config();
 let FirebaseAdminService = FirebaseAdminService_1 = class FirebaseAdminService {
     logger = new common_1.Logger(FirebaseAdminService_1.name);
-    constructor() {
-        if (!admin.app.length) {
-            const privateKey = process.env.FIREBASE_PRIVATE_KEY ?
-                process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n') : undefined;
+    onModuleInit() {
+        if (!admin.apps.length) {
+            const privateKey = process.env.FIREBASE_PRIVATE_KEY
+                ? process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n')
+                : undefined;
             if (!privateKey) {
-                this.logger.error('Critico:FIREBASE_PRIVATE_KEY não enoontrado nas variaveis de ambiente!');
+                this.logger.error('Critico: FIREBASE_PRIVATE_KEY não encontrado nas variáveis de ambiente!');
+                throw new Error('FIREBASE_PRIVATE_KEY missing');
             }
             admin.initializeApp({
                 credential: admin.credential.cert({
@@ -86,28 +84,27 @@ let FirebaseAdminService = FirebaseAdminService_1 = class FirebaseAdminService {
         return (0, messaging_1.getMessaging)();
     }
     async getUserByUid(uid) {
-        const userRecord = await (0, auth_1.getAuth)().getUser(uid);
+        const userRecord = await this.getAuth().getUser(uid);
         return userRecord;
     }
     async verifyIdToken(token) {
-        const decoded = await admin.auth().verifyIdToken(token, true);
-        console.log(`DECODED TOKEN =>`, decoded);
+        const decoded = await this.getAuth().verifyIdToken(token, true);
         return decoded;
     }
     async setUserRole(uid, role) {
-        await (0, auth_1.getAuth)().setCustomUserClaims(uid, { role });
+        await this.getAuth().setCustomUserClaims(uid, { role });
     }
     async deleteUser(uid) {
-        await admin.auth().deleteUser(uid);
+        await this.getAuth().deleteUser(uid);
     }
     async revogarTokensRefresh(uid) {
-        this.logger.log(` Revogando tokens refresh do usuário: ${uid}`);
+        this.logger.log(`Revogando tokens refresh do usuário: ${uid}`);
         await this.getAuth().revokeRefreshTokens(uid);
-        this.logger.log(` Tokens revogados para ${uid}`);
+        this.logger.log(`Tokens revogados para ${uid}`);
     }
     async createUser(data) {
         try {
-            const userRecord = await admin.auth().createUser({
+            const userRecord = await this.getAuth().createUser({
                 email: data.email,
                 password: data.password,
                 displayName: data.displayName,
@@ -116,14 +113,13 @@ let FirebaseAdminService = FirebaseAdminService_1 = class FirebaseAdminService {
             return userRecord;
         }
         catch (error) {
-            this.logger.log(`Erro ao cria Usuario no  Academia Everest `, error);
+            this.logger.error(`Erro ao criar Usuario no Academia Everest`, error);
             throw error;
         }
     }
 };
 exports.FirebaseAdminService = FirebaseAdminService;
 exports.FirebaseAdminService = FirebaseAdminService = FirebaseAdminService_1 = __decorate([
-    (0, common_1.Injectable)(),
-    __metadata("design:paramtypes", [])
+    (0, common_1.Injectable)()
 ], FirebaseAdminService);
 //# sourceMappingURL=firebase-admin.service.js.map

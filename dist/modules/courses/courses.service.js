@@ -69,13 +69,18 @@ let CoursesService = CoursesService_1 = class CoursesService {
         };
     }
     getComentariosCollection(courseId, aulaId) {
-        const feedbackRoot = this.firestore.collection(this.FeedbacksCollection).doc(courseId);
         if (aulaId) {
-            return feedbackRoot.collection(this.aulaFeedSubCollection).doc(aulaId).collection(this.comentariosSubCollection);
+            return this.firestore
+                .collection('Feedbacks')
+                .doc(courseId)
+                .collection('AulaFeed')
+                .doc(aulaId)
+                .collection('Comentarios');
         }
-        else {
-            return feedbackRoot.collection(this.cursoFeedSubCollection).doc('Geral').collection(this.comentariosSubCollection);
-        }
+        return this.firestore
+            .collection('Feedbacks')
+            .doc(courseId)
+            .collection('CursoFeed').doc('Geral').collection('Comentarios');
     }
     getAvaliacoesCollection(courseId, aulaId) {
         const feedbackRoot = this.firestore.collection(this.FeedbacksCollection).doc(courseId);
@@ -1565,9 +1570,14 @@ let CoursesService = CoursesService_1 = class CoursesService {
         return { sucesso: true, mensagem: `Matéria renomeada para ${novoNome}` };
     }
     async criaComentario(userUid, data) {
-        const matriculasSnap = await this.firestore.collection(this.matriculasCollection).where('userUid', '==', userUid).
-            where('courseId', '==', data.courseId).where('deleted', '!=', true).limit(1).get();
+        const matriculasRef = this.firestore.collection('Matriculas').doc(data.courseId).collection('alunos');
+        const matriculasSnap = await matriculasRef
+            .where('userUid', '==', userUid)
+            .limit(1)
+            .get();
+        const matricula = matriculasSnap.docs[0];
         if (matriculasSnap.empty) {
+            this.logger.warn(`Matricula não encontrada em:matriculas/${data.courseId}/alunos para user${userUid}`);
             throw new common_1.NotAcceptableException('Você não matriculado neste curso');
         }
         const user = await this.firebaseAdminService.getUserByUid(userUid);

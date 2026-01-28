@@ -1,9 +1,10 @@
+import { OnModuleInit } from '@nestjs/common';
 import * as admin from 'firebase-admin';
 import { createUserDto } from '../auth/dto/create-user.dto';
 import { UserRecord } from 'firebase-admin/auth';
-export declare class FirebaseAdminService {
+export declare class FirebaseAdminService implements OnModuleInit {
     private readonly logger;
-    constructor();
+    onModuleInit(): void;
     getFirestore(): admin.firestore.Firestore;
     getFirebase(): admin.firestore.Firestore;
     getAuth(): import("firebase-admin/auth").Auth;

@@ -57,4 +57,5 @@
 
     #Firebase Credenciais
     firebase-service-account.json
+    .env
 

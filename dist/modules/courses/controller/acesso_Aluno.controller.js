@@ -161,7 +161,7 @@ __decorate([
 __decorate([
     (0, common_1.Patch)(':courseId/comentarios/:comentariosId'),
     (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),
-    (0, swagger_1.ApiQuery)({ name: 'aulaId', required: false, description: 'ID da aula(opcional se for curso' }),
+    (0, swagger_1.ApiQuery)({ name: 'aulaId', required: false, description: 'ID da aula(opcional se for curso)' }),
     __param(0, (0, common_1.Req)()),
     __param(1, (0, common_1.Param)('courseId')),
     __param(2, (0, common_1.Param)('comentariosId')),

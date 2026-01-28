@@ -24,7 +24,7 @@ export class createAulasDto {
   
   @ApiProperty({
     description: 'ID personalizado para ULR(opcional)',
-    example:'Introdução-a-Dragon Ball',
+    example:'Aula 1',
     required:false
   })
   @IsString()

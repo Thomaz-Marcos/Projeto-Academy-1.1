@@ -74,14 +74,22 @@ private sanitizeCurso(snap: DocumentSnapshot | QueryDocumentSnapshot): any {
   };
 }
 
-private getComentariosCollection(courseId:string,aulaId?:string){
-  const feedbackRoot = this.firestore.collection(this.FeedbacksCollection).doc(courseId);
-  if(aulaId){
-    return feedbackRoot.collection(this.aulaFeedSubCollection).doc(aulaId).collection(this.comentariosSubCollection);
 
-  }else{ return feedbackRoot.collection(this.cursoFeedSubCollection).doc('Geral').collection(this.comentariosSubCollection);
-  }
-} 
+private getComentariosCollection(courseId: string, aulaId?: string) {
+    if (aulaId) {
+        return this.firestore
+            .collection('Feedbacks')
+            .doc(courseId)
+            .collection('AulaFeed')
+            .doc(aulaId)
+            .collection('Comentarios');
+    }
+    return this.firestore
+        .collection('Feedbacks')
+        .doc(courseId)
+        .collection('CursoFeed').doc('Geral').collection('Comentarios');
+}
+
 
 private getAvaliacoesCollection(courseId:string,aulaId?: string){
   const feedbackRoot = this.firestore.collection(this.FeedbacksCollection).doc(courseId);
@@ -2159,10 +2167,14 @@ async renomearMateria(materiaId: string, novoNome: string) {
 
 
   async criaComentario(userUid:string,data:CreateComentarioDto){
-    const matriculasSnap = await this.firestore.collection(this.matriculasCollection).where('userUid','==',userUid).
-    where('courseId','==',data.courseId).where('deleted','!=',true).limit(1).get();
-
+    const matriculasRef = this.firestore.collection('Matriculas').doc(data.courseId).collection('alunos');
+    const matriculasSnap = await matriculasRef
+    .where('userUid', '==', userUid)
+    .limit(1)
+    .get();
+const matricula = matriculasSnap.docs[0];
      if(matriculasSnap.empty){
+      this.logger.warn(`Matricula não encontrada em:matriculas/${data.courseId}/alunos para user${userUid}`);
       throw new NotAcceptableException('Você não matriculado neste curso');
      }
 

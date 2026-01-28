@@ -21,7 +21,7 @@ export class CreateAtividadeDto {
   titulo: string;
 
    @ApiProperty({
-    example:'Atividade-de-Decorators',
+    example:'Atividade 01',
     description:'ID personalizado para o curso(sem espaço). Se for vazio, vai ser gerado um automatico(ex:jamplnPg).'
   })
 

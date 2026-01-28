@@ -81,7 +81,7 @@ export class CoursesStudentController {
 
   @Patch(':courseId/comentarios/:comentariosId')
   @roles('Estudante','Instrutor','ADMIN')
-  @ApiQuery({name:'aulaId',required:false,description:'ID da aula(opcional se for curso'})
+  @ApiQuery({name:'aulaId',required:false,description:'ID da aula(opcional se for curso)'})
   async editarComentario(@Req() req:AuthRequest,@Param('courseId') courseId:string,@Param('comentariosId') comentariosId:string,
   @Body() body:UpdateComentarioDto,@Query('aulaId') aulaId?:string){
     return this.coursesService.editarComentario(courseId,aulaId ?? null,comentariosId,req.user.uid,body);

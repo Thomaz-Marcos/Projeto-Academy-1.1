@@ -38,7 +38,7 @@ __decorate([
 __decorate([
     (0, swagger_1.ApiProperty)({
         description: 'ID personalizado para ULR(opcional)',
-        example: 'Introdução-a-Dragon Ball',
+        example: 'Aula 1',
         required: false
     }),
     (0, class_validator_1.IsString)(),
