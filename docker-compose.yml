@@ -2,12 +2,14 @@ version: '3.8'
 
 services:
   api:
+    image: everest-academy:v0.1
+    container_name: backend-academy
     build:
       context: .
       target: builder # Importante: Usamos o estágio de desenvolvimento, não o de produção
     command: npm run start:dev # Comando que fica assistindo mudanças
     ports:
-      - "3000:3000"
+      - "3000:3000" 
     volumes:
       - ./src:/app/src # <--- A MÁGICA: Espelha sua pasta src para dentro do container
       - ./.env:/app/.env # Injeta o .env direto
