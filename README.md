@@ -145,11 +145,19 @@ Toda a persistência de dados é feita no Firestore, usando a seguinte estrutura
   - Adicionado método de segurança adminForceDeleteArquivado no Service.
   - Funcionalidade exclusiva para o perfil ADMIN que permite excluir permanentemente cursos que já estavam na lixeira (Arquivados).
 
+## Infraestrutura 
+- projeto utiliza Docker Compose para garantir um ambiente de desenvolvimento reprodutível e isolado, eliminando problemas de "funciona na minha máquina".
+- Containerização: A API roda em um container Node.js otimizado
+**Comandos Fáceis:**
+-docker compose up --build: Sobe todo o ambiente.
+-docker compose logs -f api: Monitoramento de logs em tempo real.
+
 ## Melhorias 
 
 - Notificações em tempo real via Firebase Cloud Messaging já foram adicionadas para provas, envio de alertas para aula liberada, aula concluída, nova nota ou matrícula aprovada, integrado diretamente nos serviços de cursos para **Estudante**/**Instrutor**.
 - Arquitetura de Subcoleções: Implementação completa de separação de cursos por Matéria.
-
+- Sanitização de Dados (Security): Implementação de DTOs de saída rigorosos (sanitizeCursoPublico, sanitizeComentario) que filtram automaticamente dados sensíveis (ownerUid, _seconds, deleted) e padronizam datas (ISO 8601) e URLs de mídia antes do envio ao frontend
+- Feedback Imediato: Endpoints de quiz e atividades agora retornam o status de acerto/erro e, opcionalmente, o gabarito imediato para reforço pedagógico.
 
 ## Próximos Passos
 - Integrar totalmente com o frontend Evereste Academy (Angular).
