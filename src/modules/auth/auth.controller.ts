@@ -1,93 +1,130 @@
-import { Controller, Post, Body, UseGuards, Req, Patch, HttpCode, ForbiddenException, Param, HttpStatus, Delete } from '@nestjs/common';
-import { AuthService } from './auth.service';
-import { ValidateTokenDto } from './dto/validate-token-dto';
-import { createUserDto } from './dto/create-user.dto';
-import { LoginDto } from './dto/login.dto';
-import { Public } from './public.decorator';
-import { FirebaseAuthGuard } from './firestore-auth.guard';
-import { Request } from '@nestjs/common';
-import { FirebaseAdminService } from '../firebase-admin/firebase-admin.service';
-import { ApiBearerAuth, ApiOperation, ApiResponse } from '@nestjs/swagger';
-import { atuaUserDto } from './dto/atuaUser.dto';
+import {
+  Controller,
+  Post,
+  Body,
+  UseGuards,
+  Req,
+  Patch,
+  HttpCode,
+  ForbiddenException,
+  Param,
+  HttpStatus,
+  Delete,
+  UsePipes,
+  ValidationPipe,
+} from '@nestjs/common';
+import { ApiTags, ApiBearerAuth, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
+import type { Request } from 'express';  // Para typing melhor
 
-@Controller('Auth')
+import { AuthService } from './auth.service';
+import { FirebaseAdminService } from '../firebase-admin/firebase-admin.service';
+import { ValidateTokenDto } from './dto/validate-token-dto';
+import { createUserDto  } from './dto/create-user.dto';  
+import { LoginDto } from './dto/login.dto';
+import { UpdateUserDto } from './dto/atuaUser.dto';  
+import { Public } from './public.decorator';
+import { FirebaseAuthGuard } from './firestore-auth.guard';  
+
+// Typing melhor para req.user (adicione em types/auth.interface.ts)
+interface AuthUser {
+  uid: string;
+  email: string;
+  role: string;
+}
+interface AuthRequest extends Request {
+  user: AuthUser;
+}
+
+@ApiTags('auth')
+@Controller('auth')  // Lowercase convenção
 export class AuthController {
-  constructor(private readonly authService: AuthService,
-    private readonly firebaseAdminService : FirebaseAdminService,
+  constructor(
+    private readonly authService: AuthService,
+    private readonly firebaseAdminService: FirebaseAdminService,
   ) {}
-  // Endpoint para validar um token manualmente
 
   @Post('validate')
-  async validate(@Body() Body: ValidateTokenDto) {
-    return await this.authService.validateToken(Body.token);
+  @ApiResponse({ status: 200, description: 'Token válido' })
+  async validate(@Body() body: ValidateTokenDto) {  
+    return this.authService.validateToken(body.token);
   }
 
-@Public()
-@Post('signup')
-async signup(@Body() body:createUserDto){
-  return this.authService.createUser(body);
-}
-@Public()
-@Post('Login')
-async LoginDto(@Body() body: LoginDto){
-  return this.authService.login(body);
-}
+  @Public()
+  @Post('signup')
+  @UsePipes(new ValidationPipe({ transform: true }))  
+  @ApiResponse({ status: 201, description: 'Usuário criado' })
+  async signup(@Body() body: createUserDto) {
+    return this.authService.createUser(body);
+  }
 
+  @Public()
+  @Post('login')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  @ApiResponse({ status: 200, description: 'Login sucesso' })
+  async login(@Body() body: LoginDto) {  
+    return this.authService.login(body);
+  }
 
-@UseGuards(FirebaseAuthGuard)
-@Post('me/fcm-token')
-async registerFcmToken(
-  @Req() req:Request & {user:{uid:string; email:string; role: string}},@Body() body:{token:string},
-){ 
-  const user = req.user;
-  const firestore = this.firebaseAdminService.getFirebase();
+  @UseGuards(FirebaseAuthGuard)
+  @ApiBearerAuth()
+  @Post('me/fcm-token')
+  @ApiOperation({ summary: 'Registrar FCM token do usuário logado' })
+  @ApiBody({ schema: { properties: { token: { type: 'string' } } } })
+  async registerFcmToken(@Req() req: AuthRequest, @Body() body: { token: string }) {
+    const { uid } = req.user;
+    const firestore = this.firebaseAdminService.getFirebase();
 
-  await firestore.collection('UserNotificationTokens').doc(user.uid).set({
-    token: body.token,
-    updatedAt : new Date(),
-  },{merge: true}
-);
-return{ok:true}
+    await firestore.collection('UserNotificationTokens').doc(uid).set(
+      {
+        token: body.token,
+        updatedAt: new Date(), 
+      },
+      { merge: true }
+    );
+    return { ok: true };
+  }
 
-}
+  @UseGuards(FirebaseAuthGuard)
+  @ApiBearerAuth()
+  @Patch(':targetUid')
+  @UsePipes(new ValidationPipe({ whitelist:true,transform: true }))
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Atualizar perfil de usuário',
+    description: 'Usuário atualiza próprios dados ou Admin atualiza qualquer.',
+  })
+  @ApiResponse({ status: 200, description: 'Usuário atualizado' })
+  @ApiResponse({ status: 403, description: 'Sem permissão' })
+  @ApiResponse({ status: 400, description: 'Dados inválidos' })
+  async atualizarUsuario(
+    @Param('targetUid') targetUid: string,
+    @Body() data: UpdateUserDto,
+    @Req() req: AuthRequest
+  ) {console.log('🔍 TARGET UID:', targetUid);
+  console.log('🔍 REQUEST UID:', req.user.uid);
+  console.log('🔍 DATA BODY:', JSON.stringify(data, null, 2));
+    const { uid: requestUid, role } = req.user;
+    const isOwner = requestUid === targetUid;
+    const isAdmin = role === 'ADMIN';
 
-
-@Patch(':targetUid')
-@UseGuards(FirebaseAuthGuard)
-@HttpCode(HttpStatus.OK)
-@ApiOperation({
-    summary:'Atualizar perfil de usuario',
-    description:'Permite que um usuario atualize seus proprios dados ou que o Admin atualizer qualque usuario.',
-})
-@ApiResponse({status:200,description:'Usúario atualizado com sucesso'})
-@ApiResponse({status:403,description:'Sem permissão para altera esse usúario'})
-
-@ApiResponse({status:400,description:'Dados inválidos'})
-
-async atulizarUsuario(@Param('targetUid') targetUid:string,@Body() data:atuaUserDto,@Req() req:any){
-    const request = req.user;
-
-    const isOwner = request.uid === targetUid;
-    const isAdmin = request.role === 'ADMIN';
-
-    if(!isOwner && !isAdmin){
-        throw new ForbiddenException({statusCode:403,
-            message:'Você não tem permissão para alterar os dados de outro usúario.',
-            error:'Forbidden'});
+    if (!isOwner && !isAdmin) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        message: 'Você não tem permissão para alterar os dados de outro usuário.',
+        error: 'Forbidden',
+      });
     }
 
-    return this.authService.updateUser(targetUid,data);
-}
+    return this.authService.updateUser(targetUid, data);
+  }
 
-@Delete('Conta')
-@UseGuards(FirebaseAuthGuard)
-@ApiBearerAuth()
-@ApiOperation({summary:'Excluir minha propria conta'})
-async deletarMinhConta(@Req() req:any){
-  const userUid = req.user.uid;
-  return this.authService.deleteUserAccount(userUid);
-}
-
-
-
+  @UseGuards(FirebaseAuthGuard)
+  @ApiBearerAuth()
+  @Delete('conta') 
+  @ApiOperation({ summary: 'Excluir minha própria conta' })
+  @ApiResponse({ status: 200, description: 'Conta excluída' })
+  async deletarMinhaConta(@Req() req: AuthRequest) {
+    const { uid } = req.user;
+    return this.authService.deleteUserAccount(uid);
+  }
 }

@@ -11,7 +11,7 @@ services:
     ports:
       - "3000:3000" 
     volumes:
-      - ./src:/app/src # <--- A MÁGICA: Espelha sua pasta src para dentro do container
+      - ./src:/app/src
       - ./.env:/app/.env # Injeta o .env direto
     env_file:
       - .env

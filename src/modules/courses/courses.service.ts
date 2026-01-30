@@ -73,6 +73,48 @@ private sanitizeCurso(snap: DocumentSnapshot | QueryDocumentSnapshot): any {
     professor: data.professor|| 'Instrutor desconhecido',
   };
 }
+private sanitizeComentario(doc: QueryDocumentSnapshot | DocumentSnapshot) {
+  const data = doc.data() as any;
+  
+  // Normaliza Datas
+  const createdAt = data.createdAt?.toDate ? data.createdAt.toDate() : new Date(data.createdAt);
+  const updatedAt = data.updatedAt?.toDate ? data.updatedAt.toDate() : null;
+
+  return {
+    id: doc.id,
+    autor: {
+      uid: data.userUid,
+      nome: data.userName || 'Usuário',
+      foto: data.userPhoto || null // Frontend põe avatar default se null
+    },
+    texto: data.comentario,
+    avaliacao: data.avaliacao || null, // Só se tiver nota
+    data: createdAt.toISOString(),
+    editado: !!data.isEdited,
+    editadoEm: updatedAt?.toISOString() || null
+    // Sem targetTyper, deleted, _seconds
+  };
+}
+
+
+
+
+private sanitizeCursoPublico(snap: DocumentSnapshot | QueryDocumentSnapshot): any {
+  const data = snap.data() as any;  // ✅ Fix TS
+  
+   const normalize = (val: any) => (val?.toDate ? val.toDate() : val);
+    
+  return {
+     id: snap.id,
+    titulo: normalize(data.titulo || data.title || data.nome || ''),
+    descricao: normalize(data.descricao || data.descrição || data.description || ''),
+    capa: normalize(data.capa || data.thumbnailUrl || data.imagem || ''), 
+    instrutor: normalize(data.instrutor || data.professor || 'Instrutor'),
+    duracao: `${normalize(data.totalAulas || 0)}h`,
+    avaliacao: normalize(data.avaliacaoMedia || data.avaliacao || 0),
+    totalAvaliacoes: normalize(data.totalAvaliacoes || 0)
+  };
+}
 
 
 private getComentariosCollection(courseId: string, aulaId?: string) {
@@ -239,22 +281,22 @@ private getAvaliacoesCollection(courseId:string,aulaId?: string){
 
   // ✅ 3. Organiza por matéria
   const materias: Record<string, any[]> = {};
-  minhasMatriculas.forEach(curso => {
-    if (!materias[curso.materia]) materias[curso.materia] = [];
-    materias[curso.materia].push({
-      courseId: curso.courseId,
-      matriculaId: curso.matriculaId
-    });
-  });
 
-  return {
-    materias: Object.entries(materias).map(([materia, cursos]) => ({
-      materia,
-      totalCursos: cursos.length,
-      cursos
-    }))
-  };
-}
+minhasMatriculas.forEach(curso => {
+  if (!materias[curso.materia]) materias[curso.materia] = [];
+  
+  // MUDANÇA AQUI: Empurra o objeto 'curso' inteiro que já tem titulo/progresso
+  materias[curso.materia].push(curso); 
+});
+
+return {
+  materias: Object.entries(materias).map(([materia, cursos]) => ({
+    materia,
+    totalCursos: cursos.length,
+    cursos
+  }))
+};
+ }
 
 private gerarMinhaViewMateriasSync(matriculasDocs: any[]) {
   const materias: Record<string, Array<{courseId: string; matriculaId: string}>> = {};
@@ -578,7 +620,7 @@ async adminForceDeleteArquivado(courseId: string, adminUid: string, role: Role) 
     .where('deleted', '==', false)
     .get();
   
-  return snapshot.docs.map(doc => this.sanitizeCurso(doc));
+  return snapshot.docs.map(doc => this.sanitizeCursoPublico(doc));
 }
 
   // lista os alunos de um curso
@@ -826,22 +868,25 @@ async forceChangeOwner(courseId:string, novoInstrutorUid: string){
     .set(payload);
 
   //  6. RETORNO OTIMIZADO (Sem varrer o banco todo de novo)
-  return {
-    sucesso: true,
-    message: "Matrícula realizada com sucesso",
-    matricula: {
-      id: matriculaId,
-      status: 'ATIVO',
-      criadoEm: payload.createdAt
-    },
-    curso: {
-      id: courseId,
-      titulo: tituloCurso,
-      materia: materia,
-      totalAulas: totalAulasReais
-    }
-  };
-}
+ return {
+  sucesso: true,
+  message: "Matrícula realizada com sucesso!",
+  matricula: {
+    id: matriculaId,
+    status: "ATIVO",
+    progresso: 0,
+    aulasConcluidas: 0,
+    data: payload.createdAt.toISOString() // Padronizado ISO
+  },
+  curso: {
+    id: courseId,
+    titulo: tituloCurso,
+    materia: materia,
+    totalAulas: totalAulasReais,
+    capa: courseData.capa || courseData.thumbnailUrl || '' // Importante pro modal de sucesso
+  }
+};
+  }
 
 private async gerarMinhaViewMaterias(userUid: string) {
   const snap = await this.firestore
@@ -869,65 +914,76 @@ private async gerarMinhaViewMaterias(userUid: string) {
 
 // lista  as aulas dentro que tem no curso para o aluno
 async getCourseAulasForUser(userUid: string, courseId: string) {
-  // 1. Verifica matrícula (1 query)
-  const matriculaSnap = await this.firestore.collection(this.matriculasCollection).
-  doc(courseId).collection('alunos').where('userUid','==',userUid).where('deleted','!=',true).
-  limit(1).get();
-    
+  // 1. Verifica matrícula (com validação de erro)
+  const matriculaSnap = await this.firestore
+    .collection(this.matriculasCollection)
+    .doc(courseId)
+    .collection('alunos')
+    .where('userUid', '==', userUid)
+    .where('deleted', '!=', true)
+    .limit(1)
+    .get();
 
   if (matriculaSnap.empty) {
     throw new NotAcceptableException('Você não está matriculado neste curso');
   }
+
   const matriculaData = matriculaSnap.docs[0].data() as any;
 
+  const idsConcluidos: string[] = matriculaData.aulasConcluidasIds || [];
+
+  // 2. Busca info do Curso
   const courseQuery = await this.firestore
     .collectionGroup('Cursos')
-    .where('id', '==', courseId)  // 
+    .where('id', '==', courseId)
     .limit(1)
     .get();
 
   if (courseQuery.empty) {
     throw new NotFoundException('Curso não encontrado');
   }
+
   const courseDoc = courseQuery.docs[0];
   const courseData = courseDoc.data() as any;
 
-  // 3. Busca aulas (1 query)
+  // 3. Busca Aulas ordenadas
   const aulasSnap = await courseDoc.ref
     .collection(this.aulasSubCollection)
-    .orderBy('ordem')  // ✅ Index em ordem necessário
+    .orderBy('ordem')
     .get();
 
+  // 4. Formata Aulas com status "concluida"
   const aulas = aulasSnap.docs.map(doc => {
     const data = doc.data() as any;
-    const createdAt = data.createAt && typeof data.createAt.toDate === 'function'
-      ? data.createAt.toDate().toISOString()
-      : null;
-
+    
     return {
       id: doc.id,
-      titulo: data.titulo,
-      descricao: data.descrição,
-      ordem: data.ordem,
-      tipo: data.tipo,
-      linkConteudo: data.pdfUrl || data.videoUrl || data.liveUrl || null,
-      criadaEm: createdAt,
+      titulo: data.titulo || data.title || `Aula ${data.ordem}`,
+      descricao: data.descricao || data.description || '',
+      ordem: data.ordem || 0,
+      tipo: data.tipo || 'VIDEO', // PDF, VIDEO, QUIZ
+      conteudo: data.pdfUrl || data.videoUrl || data.linkConteudo || '',
+      duracao: data.duracao || '5min',
+      // ✅ A MÁGICA: true se o ID estiver na lista da matrícula
+      concluida: idsConcluidos.includes(doc.id) 
     };
   });
 
-  // 5. Retorna (perfeito!)
+  // 5. Retorna JSON estruturado
   return {
     curso: {
       id: courseId,
-      titulo: courseData.title ?? courseData.nome ?? courseData.titulo,
+      titulo: courseData.title || courseData.nome || courseData.titulo,
+      capa: courseData.capa || courseData.thumbnailUrl || '',
       progresso: matriculaData.progressoCurso ?? 0,
       totalAulas: matriculaData.totalAulas ?? aulas.length,
-      aulasConcluidas: matriculaData.aulasConcluidas ?? 0,
-      notaFinalCurso: matriculaData.notaFinalCurso ?? null,
+      aulasConcluidas: matriculaData.aulasConcluidas ?? idsConcluidos.length,
+      notaFinal: matriculaData.notaFinalCurso ?? null
     },
-    aulas,
+    aulas: aulas
   };
 }
+
 
 
 // Metodo para criar aula no curso 
@@ -1035,10 +1091,10 @@ async concluirAula(userUid: string, courseId: string, aulaId: string) {
   }
 
   const result = await this.firestore.runTransaction(async (transaction) => {
-    // ✅ 1.1 Busca matrícula ANINHADA
+    // 1. Busca matrícula ANINHADA
     const alunosRef = this.firestore
       .collection(this.matriculasCollection)
-      .doc(courseId)  // ← Por curso
+      .doc(courseId)
       .collection('alunos')
       .where('userUid', '==', userUid)
       .limit(1);
@@ -1051,54 +1107,92 @@ async concluirAula(userUid: string, courseId: string, aulaId: string) {
 
     const docRef = snap.docs[0].ref;
     const data = snap.docs[0].data() as any;
+    
+    // Tratamento de array seguro
+    const aulasConcluidasIds = Array.isArray(data.aulasConcluidasIds) 
+      ? data.aulasConcluidasIds 
+      : [];
 
-    const aulasConcluidasIds = data.aulasConcluidasIds ?? [].filter(Boolean) as string[];
+    // CASO 1: AULA JÁ CONCLUÍDA
     if (aulasConcluidasIds.includes(aulaId)) {
       return {
         sucesso: true,
-        progressoCurso: data.progressoCurso ?? 0,
-        aulasConcluidas: aulasConcluidasIds.length,
-        totalAulas: data.totalAulas ?? 0,
-        mensagem: 'Aula já estava concluída'
+        message: 'Aula já estava concluída',
+        progresso: {
+          anterior: data.progressoCurso ?? 0,
+          novo: data.progressoCurso ?? 0,
+          totalAulas: data.totalAulas ?? 0,
+          concluidas: aulasConcluidasIds.length
+        },
+        aula: {
+          id: aulaId,
+          status: 'PREVIAMENTE_CONCLUIDA'
+        }
       };
     }
 
-    const totalAulas = data.totalAulas ?? 1;
+    // CASO 2: NOVA CONCLUSÃO
+    const totalAulas = data.totalAulas || 1; // Evita divisão por zero
     const novasConcluidasIds = [...aulasConcluidasIds, aulaId];
     const aulasConcluidas = novasConcluidasIds.length;
+    
+    // Cálculo de progresso (0-100)
+    const progressoAnterior = data.progressoCurso ?? 0;
     const progressoCurso = Math.min(100, Math.round((aulasConcluidas / totalAulas) * 100));
+    const dataConclusao = new Date();
 
-    // ✅ Atualiza matrícula ANINHADA
+    // Atualiza Matrícula
     transaction.update(docRef, {
       aulasConcluidasIds: novasConcluidasIds,
       aulasConcluidas,
       progressoCurso,
-      updatedAt: new Date()
+      updatedAt: dataConclusao
     });
 
-    // ✅ Salva progresso específico da aula
+    // Salva histórico específico da aula
     const progressoRef = docRef.collection('ProgressoAulas').doc(aulaId);
     transaction.set(progressoRef, {
       concluido: true,
-      concluidoEm: new Date(),
+      concluidoEm: dataConclusao,
       aulaId
     });
 
     return {
       sucesso: true,
-      progressoCurso,
-      aulasConcluidas,
-      totalAulas,
-      mensagem: 'Aula concluída com sucesso!'
+      message: 'Aula concluída com sucesso!',
+      progresso: {
+        anterior: progressoAnterior,
+        novo: progressoCurso,
+        totalAulas,
+        concluidas: aulasConcluidas
+      },
+      aula: {
+        id: aulaId,
+        concluidaEm: dataConclusao.toISOString(),
+        status: 'CONCLUIDA_AGORA'
+      }
     };
   });
 
-  // Notificação (mantém igual)
-  try {
-    // ... código notificação
-  } catch {}
+  // Notificação (Assíncrona - fora da transaction)
+  this.enviarNotificacaoConclusao(userUid, courseId, aulaId).catch(e => 
+    this.logger.warn(`Falha notificação conclusão: ${e.message}`)
+  );
 
   return result;
+}
+
+// Helper opcional pra limpar o código principal
+private async enviarNotificacaoConclusao(uid: string, courseId: string, aulaId: string) {
+  const tokenSnap = await this.firestore.collection('UserNotificationTokens').doc(uid).get();
+  const token = (tokenSnap.data() as any)?.token;
+  if (token) {
+    await this.notificaçãoService.sendToToken(token, {
+      title: 'Aula Concluída 🎓',
+      body: 'Seu progresso foi atualizado!',
+      data: { courseId, aulaId }
+    });
+  }
 }
 
 
@@ -1280,58 +1374,91 @@ async deleteAtividade(
 
   // lista as atividade de uma aula 
 
- async getAtividadesDaAula(userUid: string,role:string,courseId: string, aulaId: string) {
+ async getAtividadesDaAula(userUid: string, role: string, courseId: string, aulaId: string) {
+  let matriculaDocRef: FirebaseFirestore.DocumentReference | null = null;
   
-  let isAluno = false;
-  if(role !=='admin' && role !== 'Instrutor'){
-    const matriculaSnap = await this.firestore.collection(this.matriculasCollection).doc(courseId).
-    collection('alunos').where('userUid','==',userUid).where('deleted','!=',true).limit(1).get()
+  if (role !== 'ADMIN' && role !== 'Instrutor') {
+    const matriculaSnap = await this.firestore
+      .collection(this.matriculasCollection)
+      .doc(courseId)
+      .collection('alunos')
+      .where('userUid', '==', userUid)
+      .where('deleted', '!=', true)
+      .limit(1)
+      .get();
 
-    isAluno = !matriculaSnap.empty;
-    if(!isAluno){
-      throw new NotAcceptableException('Você não está matriculado neste curso');
-    }
+    if (matriculaSnap.empty) throw new NotAcceptableException('Você não está matriculado neste curso');
+    matriculaDocRef = matriculaSnap.docs[0].ref;
   }
-  const aulaRef = await this.firestore.collectionGroup('Cursos').where('id', '==', courseId.trim()).limit(1).get();
 
-   if(aulaRef.empty) throw new NotAcceptableException('Curso não encotrado');
-   
-    const cursoDoc = aulaRef.docs[0];
-    const cursoData = cursoDoc.data();
-    const ownerUid = cursoData.ownerUid;
+  const cursoSnap = await this.firestore.collectionGroup('Cursos')
+    .where('id', '==', courseId.trim())
+    .limit(1)
+    .get();
 
-    const aulaRed = cursoDoc.ref.collection(this.aulasSubCollection).doc(aulaId);
-    const aulaDoc = await aulaRed.get();
-    
-    if(!aulaDoc.exists){
-      throw new NotAcceptableException('Aula não encontrada');
+  if (cursoSnap.empty) throw new NotFoundException('Curso não encontrado');
+  
+  const cursoDoc = cursoSnap.docs[0];
+  const aulaDocRef = cursoDoc.ref.collection(this.aulasSubCollection).doc(aulaId);
+  const aulaDoc = await aulaDocRef.get();
+
+  if (!aulaDoc.exists) throw new NotFoundException('Aula não encontrada');
+  const aulaData = aulaDoc.data() as any;
+
+  // 3. Busca Atividades
+  const atividadeSnap = await aulaDocRef
+    .collection(this.atividadeSubCollection)
+    .orderBy('ordem')
+    .get();
+
+  const respostasMap = new Map<string, any>(); 
+  
+  if (matriculaDocRef) {
+    const respostasSnap = await matriculaDocRef
+      .collection('RespostasAtividades')
+      .where('aulaId', '==', aulaId)
+      .get();
+      
+    respostasSnap.forEach(doc => respostasMap.set(doc.data().atividadeId, doc.data()));
+  }
+  const isOwnerOrAdmin = (userUid === cursoDoc.data().ownerUid) || (role === 'ADMIN');
+
+  const atividades = atividadeSnap.docs.map(doc => {
+    const data = doc.data() as any;
+    const respostaAluno = respostasMap.get(doc.id);
+    const respondida = !!respostaAluno;
+
+    if (!isOwnerOrAdmin && !respondida) {
+      delete data.respostaCorreta;
     }
 
-    const atividadeSnap = await aulaRed.collection(this.atividadeSubCollection)
-    .orderBy('ordem').get();
-
-    const atividades = atividadeSnap.docs.map((doc) =>{
-      const data = doc.data() as any;
-
-      const verResponda = (userUid === ownerUid) || (role ==='ADMIN');
-      if(!verResponda){
-        delete data.respostaCorreta;
-      }
-
-      return{
-        id:doc.id,
-        ...data,
-      };
-    });
-
-    return{
-      aula: {
-        id:aulaId,
-        ...(aulaDoc.data() as any),
-      },
-      atividades
+    return {
+      id: doc.id,
+      titulo: data.titulo,
+      descricao: data.descricao || data.descrição || '',
+      tipo: data.tipo, // Quiz, Texto...
+      ordem: data.ordem,
+      pontuacaoMaxima: data.pontuacaoMaxima || 0,
+      opcoes: data.opcoes, // Se for Quiz
+      status: respondida ? 'CONCLUIDA' : 'PENDENTE',
+      notaSua: respostaAluno?.notaObtida ?? null,
+      tentativas: respostaAluno?.tentativas ?? 0
     };
+  });
+
+  return {
+    aula: {
+      id: aulaId,
+      titulo: aulaData.titulo || `Aula ${aulaData.ordem}`,
+      descricao: aulaData.descricao || aulaData.descrição || '',
+      conteudo: aulaData.pdfUrl || aulaData.videoUrl || aulaData.linkConteudo || '',
+      ordem: aulaData.ordem,
+      tipo: aulaData.tipo
+    },
+    atividades
+  };
 }
+
 
 // Metodo para responder a atividade dentro da aula
  async responderAtividade(
@@ -1452,7 +1579,24 @@ async deleteAtividade(
     this.logger.warn('Falha ao enviar notificação', e as any);
   }
 
-  return { id: respRef.id, ...payload };
+  const gabaritoRevelado = (tipo === 'Quiz' && !correta) ? atividade.respostaCorreta : null;
+  return {
+  sucesso: true,
+  message: correta === true ? 'Parabéns! Resposta correta.' : 'Resposta registrada.',
+  resultado: {
+    id: respRef.id,
+    atividadeId: atividadeId,
+    status: correta === null ? 'EM_ANALISE' : (correta ? 'CORRETA' : 'INCORRETA'),
+    notaObtida: notaObtida,
+    acertou: correta,
+    gabarito: gabaritoRevelado, // Mostra a certa se errou (feedback didático)
+    respondidaEm: payload.respondidaEm.toISOString()
+  },
+  progresso: {
+    notaAtividades: novaNotaAtividades,
+    notaFinalCurso: notaFinalCurso
+  }
+};
 }
 
 
@@ -1583,52 +1727,73 @@ async deleteAtividade(
 
 // Exibir a prova para o aluno 
 async getProvaParaAluno(userUid: string, courseId: string, provaId: string) {
-  // 1. Matrícula OK ✅
+  // 1. Valida Matrícula
+  const matriculaSnap = await this.firestore.collection(this.matriculasCollection)
+    .doc(courseId).collection('alunos')
+    .where('userUid', '==', userUid).where('deleted', '!=', true).limit(1).get();
 
-  // 2. BUSCA CURSO
-  const courseQuery = await this.firestore
-    .collectionGroup(this.cursosCollection)
-    .where('id', '==', courseId)
-    .limit(1)
-    .get();
+  if (matriculaSnap.empty) throw new NotAcceptableException('Não matriculado');
 
-  if (courseQuery.empty) throw new NotFoundException('Curso não encontrado');
-  const courseDoc = courseQuery.docs[0];
+  // 2. Verifica se já respondeu
+  const respostaSnap = await matriculaSnap.docs[0].ref
+    .collection('RespostasProvas') // Coleção onde salva respostas
+    .where('provaId', '==', provaId).limit(1).get();
 
-  const provaRef = courseDoc.ref
-    .collection(this.provasSubCollection) 
-    .doc(provaId);
+  const respostaAnterior = !respostaSnap.empty ? respostaSnap.docs[0].data() : null;
+  const jaFez = !!respostaAnterior;
+
+  // 3. Busca Prova
+  const cursoSnap = await this.firestore.collectionGroup('Cursos').where('id', '==', courseId).limit(1).get();
+  const provaRef = cursoSnap.docs[0].ref.collection(this.provasSubCollection).doc(provaId);
   const provaDoc = await provaRef.get();
-
-  if (!provaDoc.exists) {
-    throw new NotFoundException('Prova não encontrada');
-  }
-
+  
+  if (!provaDoc.exists) throw new NotFoundException('Prova não encontrada');
   const provaData = provaDoc.data() as any;
 
+  const questoesSnap = await provaRef.collection(this.questaoProvasSubCollection).get();
+  
+  let gabaritosMap = new Map();
+  if (jaFez) {
+    const gabSnap = await provaRef.collection('Gabaritos').get();
+    gabSnap.forEach(g => gabaritosMap.set(g.data().questaoId, g.data().respostaCorreta));
+  }
 
-  const questoesSnap = await provaRef
-    .collection(this.questaoProvasSubCollection)  
-    .get();
+  const questoes = questoesSnap.docs.map(doc => {
+    const q = doc.data();
+    const questaoId = doc.id;
+    
+    // Base da questão
+    const questaoFormatada: any = {
+      id: questaoId,
+      enunciado: q.enunciado,
+      tipo: q.tipo,
+      opcoes: q.opcoes,
+      pontuacao: q.pontuacaoMaxima || 1
+    };
 
-  const questoes = questoesSnap.docs.map(doc => ({
-    id: doc.id,
-    enunciado: doc.data().enunciado,
-    tipo: doc.data().tipo,
-    opcoes: doc.data().opcoes,
-  }));
+    if (jaFez) {
+      const respAluno = respostaAnterior.respostas?.find((r: any) => r.questaoId === questaoId);
+      questaoFormatada.suaResposta = respAluno?.resposta || null;
+      questaoFormatada.respostaCorreta = gabaritosMap.get(questaoId); // Revela o gabarito
+      questaoFormatada.acertou = questaoFormatada.suaResposta === questaoFormatada.respostaCorreta;
+    }
+
+    return questaoFormatada;
+  });
 
   return {
     prova: {
       id: provaId,
       titulo: provaData.titulo,
       descricao: provaData.descricao,
-      duracaoMinutos: provaData.duracaoMinutos,
-      requisitoAulaId: provaData.requisitoAulaId
+      status: jaFez ? 'CONCLUIDA' : 'PENDENTE',
+      nota: respostaAnterior?.notaFinal || null,
+      duracaoMinutos: provaData.duracaoMinutos || 60
     },
-    questoes
+    questoes // Retorna lista normal ou com gabarito
   };
 }
+
 
 // Metodo para o aluno pode responder a prova
 
@@ -1879,31 +2044,51 @@ async deleteProva(instrutorUid: string, courseId: string, provaId: string) {
 }
 
 // Metodo para exibir o boletim do aluno 
-async getBoletimDoAluno(userUid:string){
-  const snap = await this.firestore.collectionGroup('alunos').where('userUid','==',userUid).where('deleted','!=',true).get();
+async getBoletimDoAluno(userUid: string) {
+  // 1. Busca todas as matrículas do aluno
+  const matriculasSnap = await this.firestore.collectionGroup('alunos')
+    .where('userUid', '==', userUid)
+    .where('deleted', '!=', true)
+    .get();
 
-  if(snap.empty){
-    return [];
-  }
+  const boletim = await Promise.all(matriculasSnap.docs.map(async (doc) => {
+    const mat = doc.data() as any;
+    const courseId = mat.courseId || doc.ref.parent.parent?.id;
 
-  return snap.docs.map((doc)=> {
-    const data = doc.data() as any;
-    const courseId = doc.ref.parent.parent!.id;
-    const createdAt = data.createdAt && typeof (data.createdAt as any).toDate ==='function'
-    ? data.createdAt.toDate().toISOString()
-    : null;
+    let cursoInfo = { titulo: 'Curso Removido', capa: '' };
+    if (courseId) {
+      const cursoSnap = await this.firestore.collectionGroup('Cursos').where('id', '==', courseId).limit(1).get();
+      if (!cursoSnap.empty) {
+        const cData = cursoSnap.docs[0].data();
+        cursoInfo = { 
+          titulo: cData.titulo || cData.nome, 
+          capa: cData.capa || cData.thumbnailUrl || '' 
+        };
+      }
+    }
+    const progresso = mat.progressoCurso || 0;
+    const notaFinal = mat.notaFinalCurso || 0;
+    let status = 'CURSANDO';
+    
+    if (progresso >= 100) {
+      status = notaFinal >= 7 ? 'APROVADO' : 'REPROVADO'; // Exemplo de regra
+    }
+
     return {
-     id: doc.id,
-      courseId,
-      courseTitle: data.courseTitle,
-      progressoCurso: data.progressoCurso ?? 0,
-      notaAtividades: data.notaAtividades ?? 0,
-      notaProvas: data.notaProvas ?? 0,
-      notaFinalCurso: data.notaFinalCurso ?? null,
-      createdAt
+      matriculaId: doc.id,
+      cursoId: courseId,
+      titulo: cursoInfo.titulo,
+      capa: cursoInfo.capa,
+      progresso: `${progresso}%`,
+      notaFinal: notaFinal.toFixed(1), // Ex: "8.5"
+      status: status, // "CURSANDO", "APROVADO"
+      conclusao: mat.dataConclusao?.toDate() || null
     };
-  });
+  }));
+
+  return { boletim };
 }
+
 
 // Metodo para exibir o Ranking do curso
 async getRankingDoCurso(instrutorUid:string,courseId:string){
@@ -2028,9 +2213,7 @@ async getAllMaterias() {
     return snapshot.docs.map(doc => {
         const data = doc.data();
         return {
-            id: doc.id,
             nome: data.nome, 
-            createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : data.createdAt,
             
         };
     });
@@ -2047,7 +2230,7 @@ async getAllMaterias() {
       .get();
 
     if (snapshot.empty) return [];
-    return snapshot.docs.map((doc) => this.sanitizeCurso(doc));
+    return snapshot.docs.map((doc) => this.sanitizeCursoPublico(doc));
 }
 
   // mudar o nome da materia 
@@ -2234,16 +2417,8 @@ async getComentarios(courseId: string, aulaId?: string, limit: number = 20) {
         .limit(limit)
         .get();
 
-    if (snapshot.empty) return [];
-
-    return snapshot.docs.map(doc => {
-        const data = doc.data();
-        return {
-            id: doc.id,
-            ...data,
-            createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : data.createdAt
-        };
-    });
+    const comentario = snapshot.docs.map(doc => this.sanitizeComentario(doc));
+    return comentario;
 }
 
 
