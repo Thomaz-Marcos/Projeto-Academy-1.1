@@ -19,6 +19,11 @@ let AuthService = AuthService_1 = class AuthService {
     firestore;
     constructor(firebaseAdminService) {
         this.firebaseAdminService = firebaseAdminService;
+        Object.defineProperty(this, 'firestore', {
+            get: () => this.firebaseAdminService.getFirestore(),
+            enumerable: false,
+            configurable: false
+        });
     }
     async validateToken(idToken) {
         try {
@@ -89,26 +94,59 @@ let AuthService = AuthService_1 = class AuthService {
                 updateData.email = data.email;
                 updateData.emailVerified = false;
             }
-            if (data.password) {
+            if (data.password)
                 updateData.password = data.password;
-            }
             if (Object.keys(updateData).length === 0) {
                 throw new common_1.BadRequestException('Nenhum dado enviado.');
             }
             const userRecord = await this.firebaseAdminService.getAuth().updateUser(uid, updateData);
+            const firestoreUpdate = { updatedAt: new Date() };
+            if (data.displayName)
+                firestoreUpdate.displayName = data.displayName;
+            if (data.email)
+                firestoreUpdate.email = data.email;
+            await this.firestore.collection('Users').doc(uid).set(firestoreUpdate, { merge: true });
+            const nomeFinal = data.displayName ||
+                (await this.firebaseAdminService.getAuth().getUser(uid)).displayName ||
+                'Aluno';
+            await this.atualizarMatriculasAluno(uid, nomeFinal);
             if (data.password) {
                 await this.firebaseAdminService.getAuth().revokeRefreshTokens(uid);
             }
             return {
                 success: true,
-                message: 'Perfil atualizado.',
-                requireLogin: !!data.password
+                message: 'Perfil atualizado! Auth + Firestore + Matrículas sincronizados.',
+                requireLogin: !!data.password,
+                nomeAtualizado: nomeFinal
             };
         }
         catch (error) {
-            this.logger.error(`Erro ao atualizar: ${error.message}`);
+            this.logger.error(`❌ Erro ao atualizar ${uid}: ${error.message}`);
             throw error;
         }
+    }
+    async atualizarMatriculasAluno(uid, novoNome) {
+        this.logger.log(`🔍 Buscando matrículas de ${uid}...`);
+        const matriculasSnap = await this.firestore
+            .collectionGroup('alunos')
+            .where('userUid', '==', uid)
+            .where('deleted', '==', false)
+            .get();
+        if (matriculasSnap.empty) {
+            this.logger.log(`Sem matrículas ativas para ${uid}`);
+            return;
+        }
+        const batch = this.firestore.batch();
+        let count = 0;
+        matriculasSnap.docs.forEach(doc => {
+            batch.update(doc.ref, {
+                userName: novoNome,
+                updatedAt: new Date()
+            });
+            count++;
+        });
+        await batch.commit();
+        this.logger.log(`✅ "${novoNome}" propagado para ${count} matrículas de ${uid}!`);
     }
     async deleteUserAccount(userUid, isAdminAction = false) {
         this.logger.log(`🗑️ Excluindo conta e anonimizando dados: ${userUid}`);

@@ -39,6 +39,7 @@ export class AulasCompletasGuard implements CanActivate {
       const mData = matriculasSnap.docs[0].data() as any;
       const totalAulas = mData.totalAulas ?? 0;
       const aulasConcluidas = mData.aulasConcluidas ?? 0;
+      console.log(`🧐 GUARD AULAS: Concluídas: ${aulasConcluidas} / Total: ${totalAulas}`)
 
       if (!totalAulas || totalAulas <= 0) {
         throw new ForbiddenException('Curso sem aulas configuradas. Prova não pode ser liberada.');
@@ -49,9 +50,11 @@ export class AulasCompletasGuard implements CanActivate {
       }
 
       return true;
+      
     } catch (error: any) {
       console.error('🔥 AulasCompletasGuard:', error?.message, { courseId, userUid });
       throw new ForbiddenException(`Aulas incompletas: ${error?.message}`);
     }
   }
+  
 }

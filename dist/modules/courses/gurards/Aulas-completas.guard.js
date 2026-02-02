@@ -45,6 +45,7 @@ let AulasCompletasGuard = class AulasCompletasGuard {
             const mData = matriculasSnap.docs[0].data();
             const totalAulas = mData.totalAulas ?? 0;
             const aulasConcluidas = mData.aulasConcluidas ?? 0;
+            console.log(`🧐 GUARD AULAS: Concluídas: ${aulasConcluidas} / Total: ${totalAulas}`);
             if (!totalAulas || totalAulas <= 0) {
                 throw new common_1.ForbiddenException('Curso sem aulas configuradas. Prova não pode ser liberada.');
             }

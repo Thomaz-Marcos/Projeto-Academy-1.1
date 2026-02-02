@@ -101,6 +101,12 @@ async deletaAtividade(@Req() req:AuthRequest,@Param('courseId') courseId:string,
   async getAlunos(@Req() req: AuthRequest, @Param('courseId') courseId: string) {
     return this.coursesService.getAlunosDoCurso(req.user.uid, courseId);
   }
+
+  @Get('Meus-cursos')
+  @roles('Instrutor','ADMIN')
+  async getMeusCursos(@Req() req:AuthRequest){
+    return this.coursesService.cursosDoInstrutor(req.user.uid);
+  }
 }
 
 

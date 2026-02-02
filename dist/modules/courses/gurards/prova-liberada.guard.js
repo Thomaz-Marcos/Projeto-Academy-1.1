@@ -23,7 +23,8 @@ let ProvaLiberadaGuard = class ProvaLiberadaGuard {
     async canActivate(context) {
         const req = context.switchToHttp().getRequest();
         const courseId = req.params.courseId;
-        const provaId = req.params.provaId;
+        const provaId = req.params.provaId.trim();
+        console.log(`🧐 GUARD PROVA: Verificando ID '${provaId}' na coleção 'Provas'`);
         if (!courseId || !provaId) {
             throw new common_1.ForbiddenException('Dados inválidos para verificar prova');
         }

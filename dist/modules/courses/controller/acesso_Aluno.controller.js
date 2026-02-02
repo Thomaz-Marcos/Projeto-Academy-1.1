@@ -65,7 +65,7 @@ let CoursesStudentController = class CoursesStudentController {
     async getProvaParaAluno(req, courseId, provaId) {
         return this.coursesService.getProvaParaAluno(req.user.uid, courseId, provaId);
     }
-    async responderProva(req, courseId, provaId, body) {
+    async respondaProva(req, courseId, provaId, body) {
         return this.coursesService.responderProva(req.user.uid, courseId, provaId, body);
     }
     async getMeuBoletim(req) {
@@ -204,7 +204,7 @@ __decorate([
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [Object, String, String, responder_prova_dto_1.ResponderProvaDto]),
     __metadata("design:returntype", Promise)
-], CoursesStudentController.prototype, "responderProva", null);
+], CoursesStudentController.prototype, "respondaProva", null);
 __decorate([
     (0, common_1.Get)('Meus/boletim'),
     (0, roles_decorator_1.roles)('Estudante', 'Instrutor', 'ADMIN'),

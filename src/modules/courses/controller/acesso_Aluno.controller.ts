@@ -104,7 +104,7 @@ export class CoursesStudentController {
   @UseGuards(AulasCompletasGuard, ProvaLiberadaGuard)
   @Post(':courseId/provas/:provaId/responder')
   @roles('Estudante')
-  async responderProva(@Req() req: AuthRequest, @Param('courseId') courseId: string, @Param('provaId') provaId: string, @Body() body: ResponderProvaDto) {
+  async respondaProva(@Req() req: AuthRequest, @Param('courseId') courseId: string, @Param('provaId') provaId: string, @Body() body: ResponderProvaDto) {
     return this.coursesService.responderProva(req.user.uid, courseId, provaId, body);
   }
 

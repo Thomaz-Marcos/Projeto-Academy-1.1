@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotAcceptableException, Controller, NotFoundException, ConflictException, Query, ForbiddenException, BadRequestException } from '@nestjs/common';
+import { Injectable, Logger, NotAcceptableException, Controller, NotFoundException, ConflictException, Query, ForbiddenException, BadRequestException, INestApplication } from '@nestjs/common';
 import { FirebaseAdminService } from 'src/modules/firebase-admin/firebase-admin.service';
 import { createCoursesDto } from './dto/create-courses.dto';
 import { UpdateCoursesDto } from './dto/update-courses.dto';
@@ -16,6 +16,7 @@ import { CreateComentarioDto, UpdateComentarioDto } from './dto/comentarios.dto'
 import { firestore } from 'firebase-admin';
 import { isBIC } from 'class-validator';
 import { UserRecord } from 'firebase-admin/auth';
+import * as admin from 'firebase-admin';
 
 
 @Injectable()
@@ -625,72 +626,83 @@ async adminForceDeleteArquivado(courseId: string, adminUid: string, role: Role) 
 
   // lista os alunos de um curso
 
-    async getAlunosDoCurso(instrutorUid: string, courseId: string) {
-        // 1. Busca o Curso (Lógica mantida igual)
-        let courseQuery = await this.firestore
-            .collectionGroup(this.cursosCollection)
-            .where('id', '==', courseId)
-            .limit(1)
-            .get();
+   async getAlunosDoCurso(instrutorUid: string, courseId: string) {
+    // 1. Busca o Curso (Lógica mantida)
+    let courseQuery = await this.firestore
+        .collectionGroup(this.cursosCollection)
+        .where('id', '==', courseId)
+        .limit(1)
+        .get();
 
-        let courseDoc;
-        if (!courseQuery.empty) {
-            courseDoc = courseQuery.docs[0];
-        } else {
-            const arquivadoRef = this.firestore
-                .collection(this.arquivadosCollection)
-                .doc(courseId)
-                .collection('Cursos')
-                .doc(courseId);
-            courseDoc = await arquivadoRef.get();
-        }
-
-        if (!courseDoc.exists) {
-            throw new NotFoundException('Curso não encontrado');
-        }
-
-        const courseData = courseDoc.data();
-        if (courseData.ownerUid !== instrutorUid && courseData.instrutorUid !== instrutorUid) {
-            throw new ForbiddenException('Acesso negado. Você não é o instrutor deste curso.');
-        }
-        const snap = await this.firestore
-            .collection(this.matriculasCollection)
+    let courseDoc;
+    if (!courseQuery.empty) {
+        courseDoc = courseQuery.docs[0];
+    } else {
+        const arquivadoRef = this.firestore
+            .collection(this.arquivadosCollection)
             .doc(courseId)
-            .collection('alunos')
-           
-            .orderBy('userName') 
-            .get();
-
-        const alunos = snap.docs.map((doc) => {
-            const data = doc.data();
-            
-            let statusAluno = 'Ativo';
-            if (data.deleted) {
-               
-                statusAluno = data.deletedBy === 'ADMIN' ? 'Banido' : 'Cancelado';
-            } else if (data.status) {
-                statusAluno = data.status; 
-            }
-
-            return {
-                id: doc.id,
-                userUid: data.userUid,
-                courseId: courseId,
-                nome: data.userName || 'Aluno sem nome',
-                email: data.userEmail || 'Email oculto',
-                progresso: data.progressoCurso ?? 0,
-                notaFinal: data.notaFinalCurso ?? '-',
-                createdAt: data.createdAt,
-                
-                // Novos campos para o Frontend
-                isDeleted: data.deleted || false, 
-                status: statusAluno, 
-                deletedBy: data.deletedBy || null
-            };
-        });
-
-        return alunos;
+            .collection('Cursos')
+            .doc(courseId);
+        courseDoc = await arquivadoRef.get();
     }
+
+    if (!courseDoc.exists) {
+        throw new NotFoundException('Curso não encontrado');
+    }
+
+    const courseData = courseDoc.data();
+    if (courseData.ownerUid !== instrutorUid && courseData.instrutorUid !== instrutorUid) {
+        throw new ForbiddenException('Acesso negado. Você não é o instrutor deste curso.');
+    }
+
+    // 2. Busca Matrículas
+    const snap = await this.firestore
+        .collection(this.matriculasCollection)
+        .doc(courseId)
+        .collection('alunos')
+        .orderBy('userName') 
+        .get();
+
+    // 3. Formatação dos Alunos
+    const alunos = snap.docs.map((doc) => {
+        const data = doc.data();
+        
+        let statusAluno = 'Ativo';
+        if (data.deleted) {
+            statusAluno = data.deletedBy === 'ADMIN' ? 'Banido' : 'Cancelado';
+        } else if (data.status) {
+            statusAluno = data.status; 
+        }
+
+        // Tratamento de Data
+        let matriculadoEm : string |null = null;
+        if (data.createdAt) {
+            if (typeof data.createdAt.toDate === 'function') {
+                matriculadoEm = data.createdAt.toDate().toISOString();
+            } 
+            else if (data.createdAt instanceof Date) {
+                matriculadoEm = data.createdAt.toISOString();
+            }
+        }
+
+        return {
+            id: doc.id, // ID da Matrícula
+            userUid: data.userUid,
+            nome: data.userName || 'Aluno sem nome',
+            email: data.userEmail || 'Email oculto',
+            progresso: Math.round(data.progressoCurso ?? 0), 
+            notaFinal: typeof data.notaFinalCurso === 'number' ? data.notaFinalCurso.toFixed(1) : '-',
+            aulasConcluidas: data.aulasConcluidas ?? 0,
+            status: statusAluno, 
+            matriculadoEm: matriculadoEm, 
+            isDeleted: !!data.deleted,
+            deletedBy: data.deletedBy || null
+        };
+    });
+
+    return alunos;
+}
+
 
 
    // remove  aluno do curso
@@ -803,89 +815,96 @@ async forceChangeOwner(courseId:string, novoInstrutorUid: string){
 
 
   // Faz a matricula em um curso
-  async matricularAluno(userUid: string, courseId: string) {
-  // 1. Evita duplicata (mesmo curso)
-  const snap = await this.firestore
-    .collection(this.matriculasCollection)
-    .doc(courseId)
-    .collection('alunos')
-    .where('userUid', '==', userUid)
-    .limit(1)
-    .get();
+   async matricularAluno(userUid: string, courseId: string) {
+    // 1. Evita duplicata (mesmo curso)
+    const snap = await this.firestore
+      .collection(this.matriculasCollection)
+      .doc(courseId)
+      .collection('alunos')
+      .where('userUid', '==', userUid)
+      .limit(1)
+      .get();
 
-  if (!snap.empty) {
-    const existingData = snap.docs[0].data();
-    if (existingData.deleted) {
-      throw new ConflictException('Já teve matrícula. Contate suporte.');
+    if (!snap.empty) {
+      const existingData = snap.docs[0].data();
+      if (existingData.deleted) {
+        throw new ConflictException('Já teve matrícula neste curso. Contate suporte.');
+      }
+      return { sucesso: false, message: 'Aluno já matriculado!' };
     }
-    // Retorna sucesso false, mas com status 200 (ou lançar exceção se preferir)
-    return { sucesso: false, message: 'Já matriculado!' };
-  }
 
-  //  2. Busca curso + matéria (precisamos disso para validar se existe)
-  const courseQuery = await this.firestore.collectionGroup(this.cursosCollection)
-    .where('id', '==', courseId).limit(1).get();
+    // 2. Busca curso + matéria
+    const courseQuery = await this.firestore.collectionGroup(this.cursosCollection)
+      .where('id', '==', courseId).limit(1).get();
+      
+    if (courseQuery.empty) {
+        throw new NotFoundException('Curso não encontrado.');
+    }
+
+    const courseDoc = courseQuery.docs[0];
+    const courseData = courseDoc.data();
+    const materia = courseDoc.ref.parent.parent?.id || 'Geral'; 
+    const tituloCurso = courseData.titulo || courseData.nome || 'Curso sem título';
+
+    // 3. Dados do Aluno e Aulas
+    const aluno = await this.firebaseAdminService.getUserByUid(userUid);
     
-  if (courseQuery.empty) {
-      throw new NotFoundException('Curso não encontrado.');
-  }
+    // Contagem de aulas
+    const aulasSnap = await courseDoc.ref.collection('Aulas').count().get();
+    const totalAulasReais = aulasSnap.data().count; 
 
-  const courseDoc = courseQuery.docs[0];
-  const courseData = courseDoc.data();
-  // Pega o nome da matéria pelo pai do documento (estrutura Firestore)
-  const materia = courseDoc.ref.parent.parent?.id || 'Geral'; 
-  const tituloCurso = courseData.titulo || courseData.nome || 'Curso sem título';
+    // 4. Gera ID e Payload
+    const matriculaId = Math.floor(10000 + Math.random() * 90000).toString();
 
-  //  3. Dados do Aluno e Aulas
-  const aluno = await this.firebaseAdminService.getUserByUid(userUid);
-  
-  // Otimização: Usar .count() é mais barato que baixar todos os docs se só quer o número
-  const aulasSnap = await courseDoc.ref.collection(this.aulasSubCollection).count().get();
-  const totalAulasReais = aulasSnap.data().count; 
+    const payload = {
+      id: matriculaId,
+      userUid,
+      userName: aluno.displayName || aluno.email,
+      userEmail: aluno.email,
+      photoUrl: aluno.photoURL,
+      materia,
+      totalAulas: totalAulasReais,
+      aulasConcluidas: 0,
+      progressoCurso: 0,
+      status: 'ATIVO',
+      deleted: false,
+      createdAt: new Date()
+    };
 
-  //  4. Gera ID e Payload
-  const matriculaId = Math.floor(10000 + Math.random() * 90000).toString();
+    // 5. Salva a Matrícula
+    await this.firestore
+      .collection(this.matriculasCollection)
+      .doc(courseId)
+      .collection('alunos')
+      .doc(matriculaId)
+      .set(payload);
+    try {
+        await courseDoc.ref.update({
+            totalAlunos: admin.firestore.FieldValue.increment(1)
+        });
+    } catch (error) {
+        this.logger.warn(`Não foi possível incrementar totalAlunos no curso ${courseId}: ${error.message}`);
+    }
 
-  const payload = {
-    id: matriculaId,
-    userUid,
-    userName: aluno.displayName || aluno.email,
-    materia,
-    totalAulas: totalAulasReais,
-    aulasConcluidas: 0,
-    progressoCurso: 0,
-    status: 'ATIVO',
-    deleted: false,
-    createdAt: new Date()
-  };
-
-  //  5. Salva (Matriculas/{courseId}/alunos/{matriculaId})
-  await this.firestore
-    .collection(this.matriculasCollection)
-    .doc(courseId)
-    .collection('alunos')
-    .doc(matriculaId)
-    .set(payload);
-
-  //  6. RETORNO OTIMIZADO (Sem varrer o banco todo de novo)
- return {
-  sucesso: true,
-  message: "Matrícula realizada com sucesso!",
-  matricula: {
-    id: matriculaId,
-    status: "ATIVO",
-    progresso: 0,
-    aulasConcluidas: 0,
-    data: payload.createdAt.toISOString() // Padronizado ISO
-  },
-  curso: {
-    id: courseId,
-    titulo: tituloCurso,
-    materia: materia,
-    totalAulas: totalAulasReais,
-    capa: courseData.capa || courseData.thumbnailUrl || '' // Importante pro modal de sucesso
-  }
-};
+    // 6. Retorno
+    return {
+      sucesso: true,
+      message: "Matrícula realizada com sucesso!",
+      matricula: {
+        id: matriculaId,
+        status: "ATIVO",
+        progresso: 0,
+        aulasConcluidas: 0,
+        data: payload.createdAt.toISOString()
+      },
+      curso: {
+        id: courseId,
+        titulo: tituloCurso,
+        materia: materia,
+        totalAulas: totalAulasReais,
+        capa: courseData.capa || courseData.thumbnailUrl || ''
+      }
+    };
   }
 
 private async gerarMinhaViewMaterias(userUid: string) {
@@ -1797,123 +1816,151 @@ async getProvaParaAluno(userUid: string, courseId: string, provaId: string) {
 
 // Metodo para o aluno pode responder a prova
 
+// courses.service.ts
+
 async responderProva(userUid: string, courseId: string, provaId: string, data: ResponderProvaDto) {
-  this.logger.debug(`responderProva userUid=${userUid} courseId=${courseId} provaId=${provaId}`);
+    this.logger.debug(`🚀 INICIANDO responderProva | User: ${userUid} | Curso: ${courseId} | Prova: ${provaId}`);
+    const matriculasSnap = await this.firestore
+        .collection(this.matriculasCollection)
+        .doc(courseId) 
+        .collection('alunos')
+        .where('userUid', '==', userUid)
+        .where('deleted', '!=', true)
+        .limit(1)
+        .get();
 
-  const matriculasSnap = await this.firestore
-    .collection(this.matriculasCollection)
-    .doc(courseId) 
-    .collection('alunos')
-    .where('userUid', '==', userUid)
-    .where('deleted', '!=', true)
-    .limit(1)
-    .get();
-
-  if (matriculasSnap.empty) {
-    this.logger.warn(`Nenhuma matrícula para userUid=${userUid} courseId=${courseId}`);
-    throw new NotAcceptableException('Você não está matriculado neste curso');
-  }
-
-  const matriculaRef = matriculasSnap.docs[0].ref;
-  const matriculaId = matriculasSnap.docs[0].id;
-  const matriculaData = matriculasSnap.docs[0].data() as any;
-
-  const courseQuery = await this.firestore
-    .collectionGroup(this.cursosCollection)
-    .where('id', '==', courseId)
-    .limit(1)
-    .get();
-
-  if (courseQuery.empty) throw new NotFoundException('Curso não encontrado');
-  const courseDoc = courseQuery.docs[0];
-
-  const provaRef = courseDoc.ref.collection(this.provasSubCollection).doc(provaId);
-  const provaDoc = await provaRef.get();
-  if (!provaDoc.exists) throw new NotAcceptableException('Prova não encontrada');
-
-  // 4-6. Questões, gabaritos, cálculo (IGUAL) ✅
-  const questoesSnap = await provaRef.collection(this.questaoProvasSubCollection).orderBy('enunciado').get();
-  const questoes = questoesSnap.docs.map(doc => ({id: doc.id, ...doc.data()}));
-
-  if (questoes.length !== data.respostas.length) {
-    throw new NotAcceptableException('Número de respostas inválido');
-  }
-
-  const gabaritosSnap = await provaRef.collection('Gabaritos').get();
-  const gabaritosMap = new Map();
-  gabaritosSnap.docs.forEach(doc => gabaritosMap.set(doc.id, doc.data()));
-
-  let notaObtida = 0;
-  const detalhes: any[] = [];
-
-  questoes.forEach((q: any, index) => {
-    const respostaAluno = data.respostas[index];
-    const gabarito = gabaritosMap.get(q.id);
-    const pontuacaoMaxima = gabarito?.pontuacaoMaxima ?? 0;
-    const pesoNaNota = gabarito?.pesoNaNota ?? 1;
-    let correta: boolean | null = null;
-    let notaQuestao = 0;
-
-    if (gabarito && (q.tipo === 'multipla_escolha' || q.tipo === 'verdadeiro_falso')) {
-      if (gabarito.respostaCorreta !== undefined) {
-        correta = respostaAluno === gabarito.respostaCorreta;
-        notaQuestao = correta ? pontuacaoMaxima * pesoNaNota : 0;
-      }
+    if (matriculasSnap.empty) {
+        this.logger.warn(`🚫 Nenhuma matrícula ativa encontrada para User: ${userUid} no Curso: ${courseId}`);
+        throw new NotAcceptableException('Você não está matriculado neste curso');
     }
 
-    notaObtida += notaQuestao;
-    detalhes.push({
-      questaoId: q.id,
-      respostaAluno,
-      respostaCorreta: gabarito?.respostaCorreta ?? null,
-      correta,
-      pontuacaoMaxima,
-      pesoNaNota,
-      notaQuestao,
+    const matriculaDoc = matriculasSnap.docs[0];
+    const matriculaRef = matriculaDoc.ref;
+    const matriculaId = matriculaDoc.id;
+    const matriculaData = matriculaDoc.data() as any;
+
+    const cursoSnap = await this.firestore.collectionGroup('Cursos')
+        .where('id', '==', courseId.trim()) 
+        .limit(1)
+        .get();
+
+    if (cursoSnap.empty) {
+        this.logger.error(`❌ Curso não encontrado via collectionGroup. ID buscado: "${courseId}"`);
+        throw new NotFoundException('Curso não encontrado');
+    }
+
+    const cursoDoc = cursoSnap.docs[0];
+    const cursoDocRef = cursoDoc.ref; // Referência correta do documento encontrado
+    const cleanProvaId = provaId.trim();
+    const provaRef = cursoDocRef.collection(this.provasSubCollection).doc(cleanProvaId);
+    const provaDoc = await provaRef.get();
+
+    if (!provaDoc.exists) {
+        this.logger.error(`❌ Prova não encontrada! Caminho: ${provaRef.path}`);
+        throw new NotAcceptableException('Prova não encontrada');
+    }
+
+    // 4. Carrega Questões
+    const questoesSnap = await provaRef.collection(this.questaoProvasSubCollection).orderBy('enunciado').get();
+    const questoes = questoesSnap.docs.map(doc => ({id: doc.id, ...doc.data()}));
+
+    // 5. Validação básica de tamanho
+    if (questoes.length !== data.respostas.length) {
+        throw new NotAcceptableException(`Número de respostas inválido. Esperado: ${questoes.length}, Recebido: ${data.respostas.length}`);
+    }
+
+    // 6. Carrega Gabaritos e Calcula Nota
+    const gabaritosSnap = await provaRef.collection('Gabaritos').get();
+    const gabaritosMap = new Map();
+    gabaritosSnap.docs.forEach(doc => gabaritosMap.set(doc.id, doc.data()));
+
+    let notaObtida = 0;
+    const detalhes: any[] = [];
+
+    questoes.forEach((q: any, index) => {
+        const respostaAluno = data.respostas[index];
+        const gabarito = gabaritosMap.get(q.id);
+        
+        const pontuacaoMaxima = gabarito?.pontuacaoMaxima ?? 0;
+        const pesoNaNota = gabarito?.pesoNaNota ?? 1;
+        
+        let correta: boolean | null = null;
+        let notaQuestao = 0;
+
+        // Lógica de correção automática
+        if (gabarito && (q.tipo === 'multipla_escolha' || q.tipo === 'verdadeiro_falso')) {
+            if (gabarito.respostaCorreta !== undefined) {
+                correta = respostaAluno === gabarito.respostaCorreta;
+                notaQuestao = correta ? pontuacaoMaxima * pesoNaNota : 0;
+            }
+        }
+
+        notaObtida += notaQuestao;
+        
+        detalhes.push({
+            questaoId: q.id,
+            respostaAluno,
+            respostaCorreta: gabarito?.respostaCorreta ?? null, 
+            correta,
+            pontuacaoMaxima,
+            pesoNaNota,
+            notaQuestao,
+        });
     });
-  });
+    const dadosProva = provaDoc.data();
+    const pontuacaoMaximaProva = dadosProva?.pontuacaoMaxima ?? notaObtida; 
 
-  const pontuacaoMaxima = provaDoc.data()?.pontuacaoMaxima ?? notaObtida;
+    const payload = {
+        userUid,
+        matriculaId,
+        courseId, // 
+        courseDocId: cursoDoc.id, 
+        provaId: cleanProvaId,
+        respostas: data.respostas,
+        detalhes,
+        notaObtida,
+        pontuacaoMaxima: pontuacaoMaximaProva,
+        respondidaEm: new Date(),
+    };
 
-  const payload = {
-    userUid,
-    matriculaId,
-    courseId,
-    provaId,
-    respostas: data.respostas,
-    detalhes,
-    notaObtida,
-    pontuacaoMaxima,
-    respondidaEm: new Date(),
-  };
+    
+    const docRef = await matriculaRef.collection('RespostasProvas').add(payload);
 
-  // ✅ 7. SALVA DENTRO DA MATRÍCULA
-  const docRef = await matriculaRef.collection('RespostasProvas').add(payload);
+    const notaProvasAtual = matriculaData.notaProvas ?? 0;
+    const novaNotaProvas = notaProvasAtual + notaObtida;
+    
+    const notaAtividades = matriculaData.notaAtividades ?? 0;
+    
+    // Cálculo da média final (Exemplo: 40% Atividades + 60% Provas)
+    const notaFinalCurso = Math.round((notaAtividades * 0.4 + novaNotaProvas * 0.6) * 100) / 100;
 
-  // ✅ 8. ATUALIZA MATRÍCULA
-  const notaProvasAtual = matriculaData.notaProvas ?? 0;
-  const novaNotaProvas = notaProvasAtual + notaObtida;
-  const notaAtividades = matriculaData.notaAtividades ?? 0;
-  const notaFinalCurso = Math.round((notaAtividades * 0.4 + novaNotaProvas * 0.6) * 100) / 100;
+    await matriculaRef.update({
+        notaProvas: novaNotaProvas,
+        notaFinalCurso,
+    });
 
-  await matriculaRef.update({
-    notaProvas: novaNotaProvas,
-    notaFinalCurso,
-  });
+    this.logger.log(`✅ Prova respondida com sucesso! Nota: ${notaObtida}/${pontuacaoMaximaProva}`);
 
-  // Notificação (igual) ✅
-  try {
-    const tokenSnap = await this.firestore.collection('UserNotificationTokens').doc(userUid).get();
-    if (tokenSnap.data()?.token) {
-      await this.notificaçãoService.sendToToken(tokenSnap.data()!.token, {
-        title: 'Prova respondida',
-        body: `Sua nota: ${notaObtida}/${pontuacaoMaxima}`,
-        data: { courseId, provaId },
-      });
+    // 9. Notificação Push
+    try {
+        const tokenSnap = await this.firestore.collection('UserNotificationTokens').doc(userUid).get();
+        if (tokenSnap.exists && tokenSnap.data()?.token) {
+            await this.notificaçãoService.sendToToken(tokenSnap.data()!.token, {
+                title: 'Prova Entregue',
+                body: `Sua nota na prova foi: ${notaObtida}`,
+                data: { courseId, provaId: cleanProvaId },
+            });
+        }
+    } catch (error) {
+        this.logger.warn(`Falha ao enviar notificação: ${error.message}`);
     }
-  } catch {}
 
-  return { id: docRef.id, ...payload };
+    return { 
+        id: docRef.id, 
+        mensagem: 'Prova enviada com sucesso.',
+        nota: notaObtida,
+        total: pontuacaoMaximaProva
+    };
 }
 
 // Exibir a prova com o gabarito para o instrutor, tem que ser o dono do curso(Admin)
@@ -2465,4 +2512,54 @@ async getComentarios(courseId: string, aulaId?: string, limit: number = 20) {
        return {sucesso: true};
    
 }
+
+ async cursosDoInstrutor(userUid: string) {
+    this.logger.log(`🔍 Buscando cursos do instrutor: ${userUid}`);
+    const snapshot = await this.firestore.collectionGroup(this.cursosCollection)
+        .where('ownerUid', '==', userUid)
+        .where('deleted', '!=', true)
+        .get();
+
+    if (snapshot.empty) {
+        return [];
+    }
+
+    // Processa cada curso em paralelo para buscar a contagem de alunos
+    const cursosComDados = await Promise.all(snapshot.docs.map(async (doc) => {
+        const data = doc.data();
+        let totalAlunosReal = 0;
+        try {
+            const countSnap = await this.firestore
+                .collection(this.matriculasCollection)
+                .doc(doc.id) // O ID do curso é o ID do doc de matrícula
+                .collection('alunos')
+                .count() // Recurso de agregação do Firestore (rápido e barato)
+                .get();
+            
+            totalAlunosReal = countSnap.data().count;
+        } catch (e) {
+            this.logger.warn(`Erro ao contar alunos do curso ${doc.id}: ${e.message}`);
+        }
+
+        return {
+            id: doc.id,
+            internoId: data.id,
+            titulo: data.titulo,
+            descricao: data.descrição || data.descricao, // Fallback para acentuação
+            materia: data.Materia,
+            professor: data.professor,
+            status: data.status || 'Rascunho',
+            published: data.published,
+            totalAulas: data.totalAulas || 0,
+            
+            // Aqui usamos a contagem real que acabamos de fazer
+            totalAlunos: totalAlunosReal, 
+            
+            criadoEm: data.createdAt?.toDate() || null,
+            arquivadoEm: data.arquivadoEm?.toDate() || null
+        };
+    }));
+
+    return cursosComDados;
+  }
 }

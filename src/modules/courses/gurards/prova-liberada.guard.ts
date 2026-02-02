@@ -1,58 +1,59 @@
-import { CanActivate,ExecutionContext,ForbiddenException,Injectable } from '@nestjs/common';
+import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { FirebaseAdminService } from 'src/modules/firebase-admin/firebase-admin.service';
 import { Request } from 'express';
 
 @Injectable()
-export class ProvaLiberadaGuard implements CanActivate{
-    constructor(private readonly FirebaseAdminService:FirebaseAdminService){}
+export class ProvaLiberadaGuard implements CanActivate {
+  constructor(private readonly firebaseAdminService: FirebaseAdminService) {}
 
-    private get firestore(){
-        return this.FirebaseAdminService.getFirebase()
+  private get firestore() {
+    return this.firebaseAdminService.getFirebase();
+  }
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const req = context.switchToHttp().getRequest<Request>() as any;
+    
+    // 1. Tratamento de IDs (Mantendo a lógica inteligente que criamos)
+    let rawCourseId = req.params.courseId as string;
+    let cleanCourseId = rawCourseId;
+    try { cleanCourseId = decodeURIComponent(rawCourseId).trim(); } catch (e) {}
+    const provaId = (req.params.provaId as string)?.trim();
+
+    if (!cleanCourseId || !provaId) throw new ForbiddenException('IDs inválidos.');
+
+    // 2. Busca o Curso (Estratégia Dupla)
+    let cursoDocRef: any = null;
+    const directRef = this.firestore.collection('Cursos').doc(cleanCourseId);
+    const directSnap = await directRef.get();
+
+    if (directSnap.exists) {
+        cursoDocRef = directRef;
+    } else {
+        const querySnap = await this.firestore.collectionGroup('Cursos')
+            .where('id', '==', cleanCourseId).limit(1).get();
+        if (!querySnap.empty) cursoDocRef = querySnap.docs[0].ref;
     }
 
-    async canActivate(context: ExecutionContext): Promise<boolean> {
-        const req = context.switchToHttp().getRequest<Request>() as any;
-        const courseId = req.params.courseId as string;
-        const provaId = req.params.provaId as string;
+    if (!cursoDocRef) throw new ForbiddenException(`Curso '${cleanCourseId}' não encontrado.`);
 
-        if (!courseId || !provaId ){
-            throw new ForbiddenException('Dados inválidos para verificar prova');
-        }
+    // 3. Busca a Prova
+    const provaRef = cursoDocRef.collection('Provas').doc(provaId);
+    const provaDoc = await provaRef.get();
 
-        const provaRef = this.firestore.collection('Cursos').doc(courseId).collection('Provas').doc(provaId);
-        const provaDoc = await provaRef.get();
+    if (!provaDoc.exists) throw new ForbiddenException('Prova não encontrada.');
 
-        if(!provaDoc.exists){
-            throw new ForbiddenException('Prova não encontrada.');
-        }
-        const data = provaDoc.data() as any;
+    // 4. NOVA REGRA: Apenas checa flag manual 'liberada'
+    // Removemos checagem de datas. Se o aluno completou as aulas (Guard anterior), ele entra.
+    const data = provaDoc.data() as any;
+    const liberada = data.liberada ?? true; // Default true se não tiver o campo
 
-        const liberada = data.liberada ?? true;
-
-        const agora = new Date();
-
-       const inicio = data.dataInicio && typeof data.dataInicio.toDate === 'function' ?
-       data.dataInicio.toDate():
-       data.dataInicio ?
-       new Date(data.dataInicio) : null;
-
-       const fim = data.dataFim && typeof data.dataFim.toDate === 'function' ?
-       data.dataFim.toDate():
-       data.dataFim ?
-       new Date(data.dataFim):
-       null;
-
-       if (!liberada){
-        throw new ForbiddenException('Esta prova ainda não foi liberada pelo instrutor.');
-       }
-       if (inicio && agora < inicio){
-        throw new ForbiddenException('Prova ainda não está disponível');
-       }
-       if(fim && agora > fim){
-        throw new ForbiddenException('O periodo desta prova já terminou');
-       }
-
-       return true;
-        
+    if (!liberada) {
+        throw new ForbiddenException('Esta prova foi bloqueada pelo instrutor.');
     }
+
+    // Passa o ID correto do curso para o Controller
+    req.params.courseId = cursoDocRef.id; 
+
+    return true;
+  }
 }

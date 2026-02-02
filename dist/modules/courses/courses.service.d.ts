@@ -34,6 +34,8 @@ export declare class CoursesService {
     constructor(firebaseAdminService: FirebaseAdminService, notificaçãoService: NotificaçãoService, eventEmitter2: EventEmitter2);
     private get firestore();
     private sanitizeCurso;
+    private sanitizeComentario;
+    private sanitizeCursoPublico;
     private getComentariosCollection;
     private getAvaliacoesCollection;
     private atualizarMediaAvaliacoes;
@@ -106,13 +108,16 @@ export declare class CoursesService {
         matricula: {
             id: string;
             status: string;
-            criadoEm: Date;
+            progresso: number;
+            aulasConcluidas: number;
+            data: string;
         };
         curso: {
             id: string;
             titulo: any;
             materia: string;
             totalAulas: number;
+            capa: any;
         };
     }>;
     private gerarMinhaViewMaterias;
@@ -120,10 +125,11 @@ export declare class CoursesService {
         curso: {
             id: string;
             titulo: any;
+            capa: any;
             progresso: any;
             totalAulas: any;
             aulasConcluidas: any;
-            notaFinalCurso: any;
+            notaFinal: any;
         };
         aulas: {
             id: string;
@@ -131,8 +137,9 @@ export declare class CoursesService {
             descricao: any;
             ordem: any;
             tipo: any;
-            linkConteudo: any;
-            criadaEm: any;
+            conteudo: any;
+            duracao: any;
+            concluida: boolean;
         }[];
     }>;
     createAulas(instrutorUid: string, userRole: string, courseId: string, data: createAulasDto): Promise<any>;
@@ -142,11 +149,34 @@ export declare class CoursesService {
     }>;
     concluirAula(userUid: string, courseId: string, aulaId: string): Promise<{
         sucesso: boolean;
-        progressoCurso: any;
-        aulasConcluidas: any;
-        totalAulas: any;
-        mensagem: string;
+        message: string;
+        progresso: {
+            anterior: any;
+            novo: any;
+            totalAulas: any;
+            concluidas: any;
+        };
+        aula: {
+            id: string;
+            status: string;
+            concluidaEm?: undefined;
+        };
+    } | {
+        sucesso: boolean;
+        message: string;
+        progresso: {
+            anterior: any;
+            novo: number;
+            totalAulas: any;
+            concluidas: number;
+        };
+        aula: {
+            id: string;
+            concluidaEm: string;
+            status: string;
+        };
     }>;
+    private enviarNotificacaoConclusao;
     deletaAula(instrutorUId: string, role: string, courseId: string, aulaId: string): Promise<{
         sucesso: boolean;
         mensagem: string;
@@ -174,10 +204,44 @@ export declare class CoursesService {
         message: string;
     }>;
     getAtividadesDaAula(userUid: string, role: string, courseId: string, aulaId: string): Promise<{
-        aula: any;
-        atividades: any[];
+        aula: {
+            id: string;
+            titulo: any;
+            descricao: any;
+            conteudo: any;
+            ordem: any;
+            tipo: any;
+        };
+        atividades: {
+            id: string;
+            titulo: any;
+            descricao: any;
+            tipo: any;
+            ordem: any;
+            pontuacaoMaxima: any;
+            opcoes: any;
+            status: string;
+            notaSua: any;
+            tentativas: any;
+        }[];
     }>;
-    responderAtividade(userUid: string, courseId: string, aulaId: string, atividadeId: string, data: ResponderAtividadeDto): Promise<any>;
+    responderAtividade(userUid: string, courseId: string, aulaId: string, atividadeId: string, data: ResponderAtividadeDto): Promise<{
+        sucesso: boolean;
+        message: string;
+        resultado: {
+            id: string;
+            atividadeId: string;
+            status: string;
+            notaObtida: number;
+            acertou: boolean | null;
+            gabarito: any;
+            respondidaEm: any;
+        };
+        progresso: {
+            notaAtividades: any;
+            notaFinalCurso: number;
+        };
+    }>;
     createProva(instrutorUid: string, courseId: string, data: CreateProvaDto): Promise<any>;
     CreateQuestaoProva(instrutorUid: string, courseId: string, provaId: string, data: CreateQuestaoProvaDto): Promise<{
         id: string;
@@ -187,15 +251,11 @@ export declare class CoursesService {
             id: string;
             titulo: any;
             descricao: any;
+            status: string;
+            nota: any;
             duracaoMinutos: any;
-            requisitoAulaId: any;
         };
-        questoes: {
-            id: string;
-            enunciado: any;
-            tipo: any;
-            opcoes: any;
-        }[];
+        questoes: any[];
     }>;
     responderProva(userUid: string, courseId: string, provaId: string, data: ResponderProvaDto): Promise<{
         userUid: string;
@@ -230,15 +290,17 @@ export declare class CoursesService {
         sucesso: string;
     }>;
     getBoletimDoAluno(userUid: string): Promise<{
-        id: string;
-        courseId: string;
-        courseTitle: any;
-        progressoCurso: any;
-        notaAtividades: any;
-        notaProvas: any;
-        notaFinalCurso: any;
-        createdAt: any;
-    }[]>;
+        boletim: {
+            matriculaId: string;
+            cursoId: any;
+            titulo: string;
+            capa: string;
+            progresso: string;
+            notaFinal: any;
+            status: string;
+            conclusao: any;
+        }[];
+    }>;
     getRankingDoCurso(instrutorUid: string, courseId: string): Promise<{
         matriculasId: string;
         userUid: any;
@@ -282,9 +344,7 @@ export declare class CoursesService {
         }[];
     }>;
     getAllMaterias(): Promise<{
-        id: string;
         nome: any;
-        createdAt: any;
     }[]>;
     getCoursesByMateria(materia: string): Promise<any[]>;
     moveCurso(nomeAtual: string, novoNome: string): Promise<{
@@ -297,8 +357,17 @@ export declare class CoursesService {
     }>;
     criaComentario(userUid: string, data: CreateComentarioDto): Promise<any>;
     getComentarios(courseId: string, aulaId?: string, limit?: number): Promise<{
-        createdAt: any;
         id: string;
+        autor: {
+            uid: any;
+            nome: any;
+            foto: any;
+        };
+        texto: any;
+        avaliacao: any;
+        data: any;
+        editado: boolean;
+        editadoEm: any;
     }[]>;
     editarComentario(courseId: string, aulaId: string | null, comentarioId: string, userUid: string, data: UpdateComentarioDto): Promise<{
         isEdited: boolean;

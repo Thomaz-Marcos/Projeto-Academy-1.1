@@ -9,43 +9,43 @@ var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.atuaUserDto = void 0;
+exports.UpdateUserDto = void 0;
 const class_validator_1 = require("class-validator");
 const swagger_1 = require("@nestjs/swagger");
-class atuaUserDto {
+class UpdateUserDto {
     displayName;
     email;
     password;
 }
-exports.atuaUserDto = atuaUserDto;
+exports.UpdateUserDto = UpdateUserDto;
 __decorate([
     (0, swagger_1.ApiPropertyOptional)({
         description: 'Novo nome de exibição',
         example: 'Lula da Silva',
     }),
-    (0, class_validator_1.IsString)(),
     (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
     (0, class_validator_1.MinLength)(3),
     __metadata("design:type", String)
-], atuaUserDto.prototype, "displayName", void 0);
+], UpdateUserDto.prototype, "displayName", void 0);
 __decorate([
     (0, swagger_1.ApiPropertyOptional)({
-        description: 'Novo email(vai deslogar o usuario e exigir uma nova verificação)',
+        description: 'Novo email (desloga o usuário e exige nova verificação)',
         example: 'novo.email@gmail.com',
     }),
-    (0, class_validator_1.IsEmail)(),
     (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsEmail)(),
     __metadata("design:type", String)
-], atuaUserDto.prototype, "email", void 0);
+], UpdateUserDto.prototype, "email", void 0);
 __decorate([
     (0, swagger_1.ApiPropertyOptional)({
-        description: 'Nova senha(minimo 6 caracteres)',
+        description: 'Nova senha (mínimo 6 caracteres)',
         example: '1234567',
     }),
-    (0, class_validator_1.IsString)(),
     (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
     (0, class_validator_1.MinLength)(6),
     (0, class_validator_1.MaxLength)(128),
     __metadata("design:type", String)
-], atuaUserDto.prototype, "password", void 0);
+], UpdateUserDto.prototype, "password", void 0);
 //# sourceMappingURL=atuaUser.dto.js.map

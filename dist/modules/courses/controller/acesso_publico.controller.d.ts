@@ -5,9 +5,7 @@ export declare class CoursesPublicController {
     constructor(coursesService: CoursesService);
     getCursosDisponiveis(): Promise<any[]>;
     getmaterias(): Promise<{
-        id: string;
         nome: any;
-        createdAt: any;
     }[]>;
     getCursosPorMateria(materia: string): Promise<any[]>;
 }
