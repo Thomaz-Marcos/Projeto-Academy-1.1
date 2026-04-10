@@ -18,7 +18,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { CoursesService } from './../courses/courses.service';
 import { AdminService } from './admin.service';
 import type { AuthRequest } from '../auth/auth-request.interface';
-import { ApiBearerAuth, ApiOperation, ApiProperty, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiProperty, ApiResponse, ApiTags,ApiQuery } from '@nestjs/swagger';
 import { SetRoleDto, ChangeInstructorDto, RenameMateriaDto } from './admin.dto';
 import { ListaUsuarioDto } from './lista-usu.dto';
 
@@ -102,11 +102,12 @@ async setEstudante(@Body() body: SetRoleDto) {
 @Get('Usuarios')
 @roles('ADMIN')
 @ApiOperation({ summary: 'Listar usuários com paginação' })
+ @ApiQuery({ name: 'paginaToken', required: false, description: 'Token para a próxima página (deixe vazio na 1ª vez)' })
 async listaUsuarios(
-  @Query('limit') limit: number = 20,  // ← Sem DTO
+  @Query('limit') limit: number = 20,
   @Query('paginaToken') paginaToken?: string
 ) {
-  console.log('Params recebidos:', { limit, paginaToken });  // Debug log
+  console.log('Params recebidos:', { limit, paginaToken }); 
   return this.adminService.listaUsuario(limit, paginaToken);
 }
 

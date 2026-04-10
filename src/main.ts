@@ -28,7 +28,7 @@ async function bootstrap() {
 
   // 4. Configuração do Swagger (Documentação)
   const config = new DocumentBuilder()
-    .setTitle('LIDS - Evereste Academy')
+    .setTitle('LIDS - Academy')
     .setDescription('API de gestão de cursos, aulas e gamificação')
     .setVersion('1.0')
     .addBearerAuth() // Permite colocar o Token JWT no cadeado do Swagger

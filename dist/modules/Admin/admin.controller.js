@@ -162,6 +162,7 @@ __decorate([
     (0, common_1.Get)('Usuarios'),
     (0, roles_decorator_1.roles)('ADMIN'),
     (0, swagger_1.ApiOperation)({ summary: 'Listar usuários com paginação' }),
+    (0, swagger_1.ApiQuery)({ name: 'paginaToken', required: false, description: 'Token para a próxima página (deixe vazio na 1ª vez)' }),
     __param(0, (0, common_1.Query)('limit')),
     __param(1, (0, common_1.Query)('paginaToken')),
     __metadata("design:type", Function),

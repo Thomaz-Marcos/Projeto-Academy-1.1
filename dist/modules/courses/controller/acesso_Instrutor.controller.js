@@ -75,6 +75,9 @@ let CoursesInstructorController = class CoursesInstructorController {
     async getAlunos(req, courseId) {
         return this.coursesService.getAlunosDoCurso(req.user.uid, courseId);
     }
+    async getMeusCursos(req) {
+        return this.coursesService.cursosDoInstrutor(req.user.uid);
+    }
 };
 exports.CoursesInstructorController = CoursesInstructorController;
 __decorate([
@@ -213,6 +216,14 @@ __decorate([
     __metadata("design:paramtypes", [Object, String]),
     __metadata("design:returntype", Promise)
 ], CoursesInstructorController.prototype, "getAlunos", null);
+__decorate([
+    (0, common_1.Get)('Meus-cursos'),
+    (0, roles_decorator_1.roles)('Instrutor', 'ADMIN'),
+    __param(0, (0, common_1.Req)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], CoursesInstructorController.prototype, "getMeusCursos", null);
 exports.CoursesInstructorController = CoursesInstructorController = __decorate([
     (0, swagger_1.ApiTags)('Cursos - Instrutor/Admin'),
     (0, swagger_1.ApiBearerAuth)(),

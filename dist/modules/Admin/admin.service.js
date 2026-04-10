@@ -87,49 +87,74 @@ let AdminService = AdminService_1 = class AdminService {
     }
     async getDashboard() {
         const firestore = this.db;
-        const totalMatriculasSnap = await firestore.collection('alunos').where('deleted', '==', false).count().get();
-        const totalMatriculas = totalMatriculasSnap.data().count ?? 0;
-        const cursosPopularesSnap = await firestore.collectionGroup('Cursos')
-            .where('published', '==', true)
-            .orderBy('matriculasCount', 'desc')
-            .limit(5)
-            .get();
-        const cursosPopulares = cursosPopularesSnap.docs.map((doc) => ({
-            id: doc.id,
-            title: doc.data().title,
-            matriculasCount: doc.data().matriculasCount ?? 0,
-            totalAulas: doc.data().totalAulas ?? 0,
-        }));
-        const retencaoSnap = await firestore.collection('alunos').where('deleted', '==', false)
-            .where('progressoCurso', '>=', 50)
-            .count().get();
-        const retidos = retencaoSnap.data().count ?? 0;
-        const retencaoMedia = totalMatriculas > 0 ? Math.round((retidos / totalMatriculas) * 100) : 0;
-        const matriculasRef = firestore.collection('Matriculas');
-        const [faixa0a25Snap, faixa26a50Snap, faixa51a75Snap, faixa76a99Snap, faixa100Snap] = await Promise.all([
-            matriculasRef.where('progressoCurso', '>=', 0).where('progressoCurso', '<=', 25).count().get(),
-            matriculasRef.where('progressoCurso', '>=', 26).where('progressoCurso', '<=', 50).count().get(),
-            matriculasRef.where('progressoCurso', '>=', 51).where('progressoCurso', '<=', 75).count().get(),
-            matriculasRef.where('progressoCurso', '>=', 76).where('progressoCurso', '<=', 99).count().get(),
-            matriculasRef.where('progressoCurso', '==', 100).count().get(),
-        ]);
+        let snapshotAlunos;
+        try {
+            snapshotAlunos = await firestore.collectionGroup('alunos')
+                .where('deleted', '==', false)
+                .where('progressoCurso', '>=', 0)
+                .select('progressoCurso')
+                .get();
+        }
+        catch (e) {
+            this.logger.error('❌ Erro Crítico ao buscar alunos: ' + e.message);
+            snapshotAlunos = { empty: true, size: 0, forEach: () => { } };
+        }
+        const totalMatriculas = snapshotAlunos.size;
+        const faixas = { f0: 0, f25: 0, f50: 0, f75: 0, f100: 0 };
+        let retidosCount = 0;
+        if (!snapshotAlunos.empty) {
+            snapshotAlunos.forEach(doc => {
+                const p = doc.data().progressoCurso ?? 0;
+                if (p <= 25)
+                    faixas.f0++;
+                else if (p <= 50)
+                    faixas.f25++;
+                else if (p <= 75)
+                    faixas.f50++;
+                else if (p < 100)
+                    faixas.f75++;
+                else
+                    faixas.f100++;
+                if (p >= 50)
+                    retidosCount++;
+            });
+        }
         const distribuicaoProgresso = {
-            faixa0a25Snap: faixa0a25Snap.data().count ?? 0,
-            faixa26a50Snap: faixa26a50Snap.data().count ?? 0,
-            faixa51a75Snap: faixa51a75Snap.data().count ?? 0,
-            faixa76a99Snap: faixa76a99Snap.data().count ?? 0,
-            faixa100Snap: faixa100Snap.data().count ?? 0,
+            faixa0a25Snap: faixas.f0,
+            faixa26a50Snap: faixas.f25,
+            faixa51a75Snap: faixas.f50,
+            faixa76a99Snap: faixas.f75,
+            faixa100Snap: faixas.f100,
         };
+        const retencaoMedia = totalMatriculas > 0 ? Math.round((retidosCount / totalMatriculas) * 100) : 0;
+        let cursosPopulares = [];
+        try {
+            const snap = await firestore.collectionGroup('Cursos')
+                .where('published', '==', true)
+                .orderBy('matriculasCount', 'desc')
+                .limit(5)
+                .get();
+            let cursosPopulares = snap.docs.map(doc => ({
+                id: doc.id,
+                title: doc.data().title,
+                matriculasCount: doc.data().matriculasCount ?? 0,
+                totalAulas: doc.data().totalAulas ?? 0,
+            }));
+        }
+        catch (e) {
+            this.logger.error('❌ Erro Cursos Populares: ' + e.message);
+        }
         let totalExclusoes = 0;
         try {
-            const matriculasCanceladasSnap = await firestore.collectionGroup('alunos')
+            const snap = await firestore.collectionGroup('alunos')
                 .where('deleted', '==', true)
+                .orderBy('__name__')
                 .count()
                 .get();
-            totalExclusoes = matriculasCanceladasSnap.data().count ?? 0;
+            totalExclusoes = snap.data().count ?? 0;
         }
-        catch (error) {
-            this.logger.warn('Não foi possível contar excluídos (Falta índice?): ' + error.message);
+        catch (e) {
+            this.logger.warn('Erro ao contar exclusões (Ignorado): ' + e.message);
         }
         return {
             totalMatriculas,
@@ -140,7 +165,7 @@ let AdminService = AdminService_1 = class AdminService {
             timestamp: new Date().toISOString(),
         };
     }
-    async listaUsuario(maxResults = 20, nextPageToken) {
+    async listaUsuario(maxResults = 1000, nextPageToken) {
         console.log('Service chamado com:', { maxResults, nextPageToken });
         try {
             const listaUserResult = await this.firebaseAdmin.getAuth().listUsers(maxResults, nextPageToken);

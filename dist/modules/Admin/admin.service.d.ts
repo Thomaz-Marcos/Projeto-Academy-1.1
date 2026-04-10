@@ -22,13 +22,8 @@ export declare class AdminService {
     private deleteCursoRecursivo;
     private deleteSubCollection;
     getDashboard(): Promise<{
-        totalMatriculas: number;
-        cursosPopulares: {
-            id: string;
-            title: any;
-            matriculasCount: any;
-            totalAulas: any;
-        }[];
+        totalMatriculas: any;
+        cursosPopulares: never[];
         retencaoMedia: number;
         distribuicaoProgresso: {
             faixa0a25Snap: number;

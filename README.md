@@ -1,7 +1,7 @@
 
-# LIDS – Backend da Plataforma Evereste Academy
+# LIDS – Backend da Plataforma Academy
 
-API REST em desenvolvimento em **NestJS** com **Firebase Admin (Cloud Firestore + Authentication)** para gerenciar toda a lógica de cursos, aulas, atividades, provas e matrículas da Evereste Academy.
+API REST em desenvolvimento em **NestJS** com **Firebase Admin (Cloud Firestore + Authentication)** para gerenciar toda a lógica de cursos, aulas, atividades, provas e matrículas da Academy.
 
 - **Status:** Em desenvolvimento  
 - **Backend:** NestJS 10 + Firebase Admin SDK  
@@ -12,7 +12,7 @@ API REST em desenvolvimento em **NestJS** com **Firebase Admin (Cloud Firestore 
 
 ## Visão Geral
 
-Este backend fornece os serviços de gestão educacional que alimentam o frontend Evereste Academy, incluindo:
+Este backend fornece os serviços de gestão educacional que alimentam o frontend Academy, incluindo:
 
 - Controle de acesso por função (Estudante, Instrutor, ADMIN)
 - Criação e gerenciamento de cursos e aulas

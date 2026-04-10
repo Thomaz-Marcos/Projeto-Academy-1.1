@@ -2,16 +2,18 @@ version: '3.8'
 
 services:
   api:
-    image: everest-academy:v0.1
+    image: -academy:v0.1
     container_name: backend-academy
     build:
       context: .
-      target: builder # Importante: Usamos o estágio de desenvolvimento, não o de produção
-    command: npm run start:dev # Comando que fica assistindo mudanças
+      target: builder  
+    command: npm run start:dev  #
     ports:
-      - "3000:3000" 
+      - "3000:3000"
     volumes:
-      - ./src:/app/src
-      - ./.env:/app/.env # Injeta o .env direto
+      - ./src:/app/src              #
+      - ./.env:/app/.env            
+      - /app/node_modules           #
     env_file:
-      - .env
+      - .env  # ← Remova o ] (erro de sintaxe)
+    restart: unless-stopped

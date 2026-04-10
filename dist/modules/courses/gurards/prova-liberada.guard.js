@@ -13,47 +13,48 @@ exports.ProvaLiberadaGuard = void 0;
 const common_1 = require("@nestjs/common");
 const firebase_admin_service_1 = require("../../firebase-admin/firebase-admin.service");
 let ProvaLiberadaGuard = class ProvaLiberadaGuard {
-    FirebaseAdminService;
-    constructor(FirebaseAdminService) {
-        this.FirebaseAdminService = FirebaseAdminService;
+    firebaseAdminService;
+    constructor(firebaseAdminService) {
+        this.firebaseAdminService = firebaseAdminService;
     }
     get firestore() {
-        return this.FirebaseAdminService.getFirebase();
+        return this.firebaseAdminService.getFirebase();
     }
     async canActivate(context) {
         const req = context.switchToHttp().getRequest();
-        const courseId = req.params.courseId;
-        const provaId = req.params.provaId.trim();
-        console.log(`🧐 GUARD PROVA: Verificando ID '${provaId}' na coleção 'Provas'`);
-        if (!courseId || !provaId) {
-            throw new common_1.ForbiddenException('Dados inválidos para verificar prova');
+        let rawCourseId = req.params.courseId;
+        let cleanCourseId = rawCourseId;
+        try {
+            cleanCourseId = decodeURIComponent(rawCourseId).trim();
         }
-        const provaRef = this.firestore.collection('Cursos').doc(courseId).collection('Provas').doc(provaId);
+        catch (e) { }
+        const provaId = req.params.provaId?.trim();
+        if (!cleanCourseId || !provaId)
+            throw new common_1.ForbiddenException('IDs inválidos.');
+        let cursoDocRef = null;
+        const directRef = this.firestore.collection('Cursos').doc(cleanCourseId);
+        const directSnap = await directRef.get();
+        if (directSnap.exists) {
+            cursoDocRef = directRef;
+        }
+        else {
+            const querySnap = await this.firestore.collectionGroup('Cursos')
+                .where('id', '==', cleanCourseId).limit(1).get();
+            if (!querySnap.empty)
+                cursoDocRef = querySnap.docs[0].ref;
+        }
+        if (!cursoDocRef)
+            throw new common_1.ForbiddenException(`Curso '${cleanCourseId}' não encontrado.`);
+        const provaRef = cursoDocRef.collection('Provas').doc(provaId);
         const provaDoc = await provaRef.get();
-        if (!provaDoc.exists) {
+        if (!provaDoc.exists)
             throw new common_1.ForbiddenException('Prova não encontrada.');
-        }
         const data = provaDoc.data();
         const liberada = data.liberada ?? true;
-        const agora = new Date();
-        const inicio = data.dataInicio && typeof data.dataInicio.toDate === 'function' ?
-            data.dataInicio.toDate() :
-            data.dataInicio ?
-                new Date(data.dataInicio) : null;
-        const fim = data.dataFim && typeof data.dataFim.toDate === 'function' ?
-            data.dataFim.toDate() :
-            data.dataFim ?
-                new Date(data.dataFim) :
-                null;
         if (!liberada) {
-            throw new common_1.ForbiddenException('Esta prova ainda não foi liberada pelo instrutor.');
+            throw new common_1.ForbiddenException('Esta prova foi bloqueada pelo instrutor.');
         }
-        if (inicio && agora < inicio) {
-            throw new common_1.ForbiddenException('Prova ainda não está disponível');
-        }
-        if (fim && agora > fim) {
-            throw new common_1.ForbiddenException('O periodo desta prova já terminou');
-        }
+        req.params.courseId = cursoDocRef.id;
         return true;
     }
 };

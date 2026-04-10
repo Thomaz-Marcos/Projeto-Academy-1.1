@@ -56,7 +56,7 @@ export declare class CoursesService {
         sucesso: boolean;
         message: string;
     }>;
-    deletaCourses(id: string, ownerUid: string, role: Role): Promise<{
+    deletaCourses(courseId: string, ownerUid: string, role: Role): Promise<{
         sucesso: boolean;
         message: string;
     }>;
@@ -73,14 +73,14 @@ export declare class CoursesService {
     getAlunosDoCurso(instrutorUid: string, courseId: string): Promise<{
         id: string;
         userUid: any;
-        courseId: string;
         nome: any;
         email: any;
-        progresso: any;
-        notaFinal: any;
-        createdAt: any;
-        isDeleted: any;
+        progresso: number;
+        notaFinal: string;
+        aulasConcluidas: any;
         status: string;
+        matriculadoEm: string | null;
+        isDeleted: boolean;
         deletedBy: any;
     }[]>;
     arquivaAlunoDoCurso(instrutorUId: string, courseId: string, alunoId: string): Promise<{
@@ -93,9 +93,20 @@ export declare class CoursesService {
         sucesso: boolean;
     }>;
     forceChangeOwner(courseId: string, novoInstrutorUid: string): Promise<{
-        ownerUid: string;
-        updatedAt: Date;
-        id: string;
+        success: boolean;
+        message: string;
+        curso: {
+            id: string;
+            titulo: any;
+            descricao: any;
+            professor: any;
+            novoOwnerUid: string;
+            status: any;
+            published: any;
+            totalAulas: any;
+            createdAt: any;
+            updatedAt: string;
+        };
     }>;
     matricularAluno(userUid: string, courseId: string): Promise<{
         sucesso: boolean;
@@ -258,16 +269,10 @@ export declare class CoursesService {
         questoes: any[];
     }>;
     responderProva(userUid: string, courseId: string, provaId: string, data: ResponderProvaDto): Promise<{
-        userUid: string;
-        matriculaId: string;
-        courseId: string;
-        provaId: string;
-        respostas: string[];
-        detalhes: any[];
-        notaObtida: number;
-        pontuacaoMaxima: any;
-        respondidaEm: Date;
         id: string;
+        mensagem: string;
+        nota: number;
+        total: any;
     }>;
     getProvaComGabarito(instrutorUid: string, courseId: string, provaId: string): Promise<{
         prova: {
@@ -378,4 +383,18 @@ export declare class CoursesService {
     deletaComentario(courseId: string, aulaId: string | null, comentarioId: string, userUid: string, role: string): Promise<{
         sucesso: boolean;
     }>;
+    cursosDoInstrutor(userUid: string): Promise<{
+        id: string;
+        internoId: any;
+        titulo: any;
+        descricao: any;
+        materia: any;
+        professor: any;
+        status: any;
+        published: any;
+        totalAulas: any;
+        totalAlunos: number;
+        criadoEm: any;
+        arquivadoEm: any;
+    }[]>;
 }

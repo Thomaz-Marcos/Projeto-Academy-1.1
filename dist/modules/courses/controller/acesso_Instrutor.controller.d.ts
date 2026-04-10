@@ -85,15 +85,29 @@ export declare class CoursesInstructorController {
     getAlunos(req: AuthRequest, courseId: string): Promise<{
         id: string;
         userUid: any;
-        courseId: string;
         nome: any;
         email: any;
-        progresso: any;
-        notaFinal: any;
-        createdAt: any;
-        isDeleted: any;
+        progresso: number;
+        notaFinal: string;
+        aulasConcluidas: any;
         status: string;
+        matriculadoEm: string | null;
+        isDeleted: boolean;
         deletedBy: any;
+    }[]>;
+    getMeusCursos(req: AuthRequest): Promise<{
+        id: string;
+        internoId: any;
+        titulo: any;
+        descricao: any;
+        materia: any;
+        professor: any;
+        status: any;
+        published: any;
+        totalAulas: any;
+        totalAlunos: number;
+        criadoEm: any;
+        arquivadoEm: any;
     }[]>;
 }
 export {};

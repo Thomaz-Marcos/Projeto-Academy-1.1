@@ -44,19 +44,25 @@ export declare class AdminController {
     mudarInstrutor(courseId: string, body: ChangeInstructorDto): Promise<{
         success: boolean;
         curso: {
-            ownerUid: string;
-            updatedAt: Date;
-            id: string;
+            success: boolean;
+            message: string;
+            curso: {
+                id: string;
+                titulo: any;
+                descricao: any;
+                professor: any;
+                novoOwnerUid: string;
+                status: any;
+                published: any;
+                totalAulas: any;
+                createdAt: any;
+                updatedAt: string;
+            };
         };
     }>;
     getDashboard(): Promise<{
-        totalMatriculas: number;
-        cursosPopulares: {
-            id: string;
-            title: any;
-            matriculasCount: any;
-            totalAulas: any;
-        }[];
+        totalMatriculas: any;
+        cursosPopulares: never[];
         retencaoMedia: number;
         distribuicaoProgresso: {
             faixa0a25Snap: number;

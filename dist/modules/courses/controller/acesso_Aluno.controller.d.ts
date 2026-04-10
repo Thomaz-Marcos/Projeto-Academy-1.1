@@ -180,16 +180,10 @@ export declare class CoursesStudentController {
         questoes: any[];
     }>;
     respondaProva(req: AuthRequest, courseId: string, provaId: string, body: ResponderProvaDto): Promise<{
-        userUid: string;
-        matriculaId: string;
-        courseId: string;
-        provaId: string;
-        respostas: string[];
-        detalhes: any[];
-        notaObtida: number;
-        pontuacaoMaxima: any;
-        respondidaEm: Date;
         id: string;
+        mensagem: string;
+        nota: number;
+        total: any;
     }>;
     getMeuBoletim(req: AuthRequest): Promise<{
         boletim: {

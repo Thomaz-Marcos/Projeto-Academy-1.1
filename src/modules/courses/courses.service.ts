@@ -352,9 +352,12 @@ private gerarMinhaViewMateriasSync(matriculasDocs: any[]) {
  async arquivaCourses(instrutorUid: string, courseId: string, role: Role) {
     this.logger.log(`🕵️ DEBUG ARQUIVA: ID=${courseId} | User=${instrutorUid}`);
     const snapshot = await this.firestore.collectionGroup('Cursos')
-        .where('id', '==', courseId)
+        .where('id', '==', courseId.trim())
         .limit(1)
         .get();
+        let cursosDocREf;
+        let cursoData
+
     
     if (snapshot.empty) {
         this.logger.error(`❌ ERRO: ID ${courseId} não encontrado.`);
@@ -435,23 +438,45 @@ private gerarMinhaViewMateriasSync(matriculasDocs: any[]) {
     return { sucesso: true, message: 'Curso arquivado com sucesso' };
 }
 
+async deletaCourses(courseId: string, ownerUid: string, role: Role) {
+    this.logger.log(`🗑️ DELETE DEFINITIVO: ${courseId} | User: ${ownerUid}`);
 
-  //Deleta um curso
-  async deletaCourses(id: string, ownerUid: string, role: Role) {
-  this.logger.log(`🗑️ DELETE: ${id}`);
-  
-  // ✅ Mesma lógica update - collectionGroup
-  const snapshot = await this.firestore.collectionGroup('Cursos').get();
-  const doc = snapshot.docs.find(d => 
-    d.id === id && 
-    d.data().ownerUid === ownerUid && 
-    d.data().deleted  // ← DEVE estar deletado primeiro!
-  );
-  
-  if (!doc) throw new NotAcceptableException('Curso não encontrado ou não arquivado');
-  
-  await doc.ref.delete();
-  return { sucesso: true, message: 'Curso deletado' };
+    const snapshot = await this.firestore.collectionGroup(this.cursosCollection)
+        .where('id', '==', courseId.trim())
+        .limit(1)
+        .get();
+
+    let docAlvo;
+    if (!snapshot.empty) {
+        docAlvo = snapshot.docs[0];
+    } else {
+        const docRef = this.firestore.collection('Cursos').doc(courseId); 
+        const doc = await docRef.get();
+        if (doc.exists) docAlvo = doc;
+    }
+
+    if (!docAlvo) {
+        throw new NotFoundException('Curso não encontrado.');
+    }
+
+    const data = docAlvo.data();
+
+    if (role !== 'ADMIN' && data.ownerUid !== ownerUid) {
+        throw new ForbiddenException('Você não tem permissão para deletar este curso.');
+    }
+    if (!data.deleted) {
+        throw new NotAcceptableException('O curso precisa ser ARQUIVADO antes de ser excluído permanentemente.');
+    }
+
+    const arquivadoRef = this.firestore.collection(this.arquivadosCollection).doc(courseId);
+    
+    const batch = this.firestore.batch();
+    batch.delete(docAlvo.ref); 
+    batch.delete(arquivadoRef); 
+    
+    await batch.commit();
+
+    return { sucesso: true, message: 'Curso excluído permanentemente.' };
 }
 
 
@@ -796,22 +821,44 @@ async reativaAlunoDoCurso(instrutorUid:string,courseId:string,alunoId:string){
 
 //Metodo para mudar Instrutor de curso
 
-async forceChangeOwner(courseId:string, novoInstrutorUid: string){
-  const docRef = await this.firestore.collectionGroup('Cursos').get();
-  const snap = docRef.docs.find(d=>d.id === courseId);
+async forceChangeOwner(courseId: string, novoInstrutorUid: string) {
+    // 1. Busca o documento
+    const cursosSnap = await this.firestore.collectionGroup('Cursos').get();
+    const cursoDoc = cursosSnap.docs.find(d => d.id === courseId);
 
-  if (!snap) {
-    throw new NotAcceptableException('Curso não encontrado');
-  }
+    if (!cursoDoc) {
+        throw new NotAcceptableException('Curso não encontrado');
+    }
 
-  const  payload = {
-    ownerUid: novoInstrutorUid,
-    updatedAt: new Date(),
-  };
+    const payload = {
+        ownerUid: novoInstrutorUid,
+        updatedAt: new Date(), 
+    };
 
-  await snap.ref.update(payload);
-  return { id: snap.id , ...snap.data(),...payload};
- }
+    await cursoDoc.ref.update(payload);
+    const cursoData = cursoDoc.data();
+    
+   
+    const toDate = (val: any) => val && val.toDate ? val.toDate().toISOString() : val;
+
+    return {
+        success: true,
+        message: 'Instrutor alterado com sucesso',
+        curso: {
+            id: cursoDoc.id,
+            titulo: cursoData.titulo || cursoData.title, 
+            descricao: cursoData.descricao,
+            professor: cursoData.professor, 
+            novoOwnerUid: novoInstrutorUid,
+            status: cursoData.status,
+            published: cursoData.published,
+            totalAulas: cursoData.totalAulas,
+            createdAt: toDate(cursoData.createdAt),
+            updatedAt: new Date().toISOString(), 
+        }
+    };
+}
+
 
 
   // Faz a matricula em um curso
